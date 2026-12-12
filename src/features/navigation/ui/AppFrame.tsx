@@ -27,6 +27,7 @@ import {
 } from "@mingcute/react";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
+import { useAppearanceStore } from "@/features/settings/store/appearanceStore";
 import { cn } from "@/shared/lib";
 import { requestOpenProfile } from "@/shared/utils/openProfile";
 import WindowControlsNotch from "./WindowControlsNotch";
@@ -957,6 +958,12 @@ export default function AppFrame({ children }: AppFrameProps) {
         (!document.documentElement.getAttribute("data-theme") &&
           window.matchMedia?.("(prefers-color-scheme: dark)")?.matches));
   const coverGlow = useEffectiveCoverGlow();
+  const sidebarWidth = useAppearanceStore((state) => state.sidebarWidth);
+  const sidebarPosition = useAppearanceStore((state) => state.sidebarPosition);
+  const playerBarPosition = useAppearanceStore((state) => state.playerBarPosition);
+  const playerBarStyle = useAppearanceStore((state) => state.playerBarStyle);
+  const playerOnTop = playerBarPosition === "top";
+  const floatingPlayer = playerBarStyle === "floating";
 
   return (
     <div
@@ -978,7 +985,11 @@ export default function AppFrame({ children }: AppFrameProps) {
       >
         <aside
           ref={sidebarRef}
-          className="w-[56px] shrink-0 z-[45] relative flex flex-col"
+          className="shrink-0 z-[45] relative flex flex-col"
+          style={{
+            width: sidebarWidth,
+            order: sidebarPosition === "right" ? 2 : 0,
+          }}
         >
           <Sidebar
             searchOpen={searchOpen}
@@ -986,7 +997,10 @@ export default function AppFrame({ children }: AppFrameProps) {
           />
         </aside>
 
-        <div className="flex-1 flex flex-col min-w-0 h-full relative gap-1 overflow-hidden">
+        <div
+          className="flex-1 flex flex-col min-w-0 h-full relative gap-1 overflow-hidden"
+          style={{ order: sidebarPosition === "right" ? 1 : 0 }}
+        >
           <AnimatePresence>
             {!isFullscreenPlayer && (
               <motion.div
@@ -996,6 +1010,7 @@ export default function AppFrame({ children }: AppFrameProps) {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.22, ease: "easeOut" }}
                 className="shrink-0 z-[45]"
+                style={{ order: 1 }}
               >
                 <Header
                   searchOpen={searchOpen}
@@ -1005,7 +1020,10 @@ export default function AppFrame({ children }: AppFrameProps) {
             )}
           </AnimatePresence>
 
-          <div className="flex-1 min-h-0 flex flex-col relative">
+          <div
+            className="flex-1 min-h-0 flex flex-col relative"
+            style={{ order: playerOnTop ? 3 : 2 }}
+          >
             {/* the queue doesn't squeeze the page: the page keeps its width and is only
               clipped on the right, the queue sits in the uncovered gap of the canvas */}
             <motion.main
@@ -1071,7 +1089,11 @@ export default function AppFrame({ children }: AppFrameProps) {
               ref={miniPlayerContainerRef}
               // Above the right drawer (z-50) so the player's volume/speed/queue
               // popups, which live in this stacking context, aren't hidden by it.
-              className="relative z-[55] w-full shrink-0"
+              className={cn(
+                "relative z-[55] w-full shrink-0",
+                floatingPlayer && "px-[12px] pb-[10px]",
+              )}
+              style={{ order: playerOnTop ? 2 : 3 }}
             >
               <MiniPlayer
                 embedded

@@ -7,6 +7,7 @@ import { FrameLoop, type FrameDemand } from "./frameLoop";
 import { LyricsScene } from "./lyricsScene";
 import { ScrollFollower } from "./scrollFollow";
 import { ScrollMotion } from "./scrollMotion";
+import type { LyricsStyle } from "./types";
 
 export interface LyricsClock {
   timeMs: () => number;
@@ -70,6 +71,19 @@ export class LyricsCanvasRenderer {
     this.fog.enabled = enabled;
     this.signature = "";
     this.loop.poke();
+  }
+
+  /** Fog depths as fractions of the canvas height (0-0.4 typical). */
+  setFogInsets(top: number, bottom: number) {
+    this.fog.setInsets(top, bottom, performance.now());
+    this.signature = "";
+    this.loop.poke();
+  }
+
+  setLyricsStyle(style: LyricsStyle) {
+    this.scene.setStyle(style);
+    this.bitmaps.clear();
+    this.snap();
   }
 
   setPinnedTop(pinned: boolean) {

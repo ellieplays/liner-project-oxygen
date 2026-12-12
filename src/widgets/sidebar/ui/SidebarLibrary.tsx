@@ -19,6 +19,7 @@ import { useTranslation } from "@/languages";
 import { Tooltip } from "@/shared/ui";
 import DropdownMenu, { type DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import { cn } from "@/shared/lib";
+import { useAppearanceStore } from "@/features/settings/store/appearanceStore";
 
 interface SidebarLibraryItem {
   key: string;
@@ -130,6 +131,9 @@ const PINNED_CUTOUT = {
 // radius one step under the panel's so the corners nest
 function SidebarLibraryList({ items }: { items: SidebarLibraryItem[] }) {
   const { pathname, search } = useLocation();
+  const sidebarWidth = useAppearanceStore((state) => state.sidebarWidth);
+  const sidebarPosition = useAppearanceStore((state) => state.sidebarPosition);
+  const labeled = sidebarWidth >= 120;
   const fade = useScrollFade();
   const entering = useEnteringKeys(items);
   const current = pathname + search;
@@ -141,25 +145,36 @@ function SidebarLibraryList({ items }: { items: SidebarLibraryItem[] }) {
 
   return (
     <>
-      <div className="mx-auto h-px w-[26px] shrink-0 bg-border-alpha-14" />
+      <div
+        className={cn(
+          "h-px shrink-0 bg-border-alpha-14",
+          labeled ? "mx-[10px] w-auto" : "mx-auto w-[26px]",
+        )}
+      />
       <div
         ref={fade.ref}
-        style={fade.style}
         data-overlay-scrollbar
+        style={fade.style}
         className="min-h-0 overflow-y-auto px-[6px] pt-[12px] pb-[6px]"
       >
-        <div className="flex flex-col items-center gap-[6px]">
+        <div
+          className={cn(
+            "flex flex-col",
+            labeled ? "items-stretch gap-[2px]" : "items-center gap-[6px]",
+          )}
+        >
           {items.map((item) => (
             <Tooltip
               key={item.key}
               content={item.title}
-              side="right"
+              side={sidebarPosition === "right" ? "left" : "right"}
               sideOffset={12}
               disabled={menu !== null}
             >
               <div
                 className={cn(
-                  "relative h-[40px] w-[40px] shrink-0",
+                  "relative shrink-0",
+                  labeled ? "w-full" : "h-[40px] w-[40px]",
                   entering.has(item.key) && "sidebar-item-enter",
                 )}
               >
@@ -178,12 +193,31 @@ function SidebarLibraryList({ items }: { items: SidebarLibraryItem[] }) {
                     });
                   }}
                   style={item.pinned ? PINNED_CUTOUT : undefined}
-                  className="group relative h-[40px] w-[40px] shrink-0 overflow-hidden rounded-control bg-border-alpha-14 flex items-center justify-center active:scale-[0.96] transition-transform duration-100"
+                  className={cn(
+                    "group relative shrink-0 overflow-hidden bg-border-alpha-14 flex items-center active:scale-[0.96] transition-transform duration-100",
+                    labeled
+                      ? "h-[44px] w-full justify-start gap-[10px] rounded-item px-[4px]"
+                      : "h-[40px] w-[40px] justify-center rounded-control",
+                  )}
                 >
-                  {item.cover}
+                  <span className="relative block h-[40px] w-[40px] shrink-0 overflow-hidden rounded-control">
+                    {item.cover}
+                  </span>
+                  {labeled ? (
+                    <span className="min-w-0 flex-1 truncate text-left text-label font-[500] text-text-primary">
+                      {item.title}
+                    </span>
+                  ) : null}
                 </Link>
                 {item.pinned ? (
-                  <span className="pointer-events-none absolute -right-[4px] -bottom-[4px] flex h-[16px] w-[16px] items-center justify-center rounded-full bg-text-primary text-bg-primary">
+                  <span
+                    className={cn(
+                      "pointer-events-none absolute flex h-[16px] w-[16px] items-center justify-center rounded-full bg-text-primary text-bg-primary",
+                      labeled
+                        ? "bottom-[0px] left-[32px]"
+                        : "-right-[4px] -bottom-[4px]",
+                    )}
+                  >
                     <PinFill size={10} />
                   </span>
                 ) : null}

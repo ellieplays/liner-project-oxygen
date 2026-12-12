@@ -6,6 +6,10 @@ export interface TokenPaint {
   top: number;
   rtl: boolean;
   base: number;
+  /** Blur (CSS px) for the unlit base pass; 0 keeps it sharp. */
+  inactiveBlur: number;
+  /** Multiplier on the highlight glow radius. */
+  glowScale: number;
   remPx: number;
   dpr: number;
 }
@@ -129,12 +133,21 @@ export function drawToken(
   const { ctx } = paint;
   const y = Math.round((paint.top + placed.baseline) * paint.dpr) / paint.dpr;
   const text = placed.token.text;
-  ctx.fillStyle = white(paint.base);
-  ctx.fillText(text, placed.x, y);
+  const lit = !!highlight && highlight.opacity > 0;
+  if (!lit && paint.inactiveBlur > 0) {
+    ctx.save();
+    ctx.filter = `blur(${paint.inactiveBlur}px)`;
+    ctx.fillStyle = white(paint.base);
+    ctx.fillText(text, placed.x, y);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = white(paint.base);
+    ctx.fillText(text, placed.x, y);
+  }
   if (!highlight || highlight.opacity <= 0) return;
   if (highlight.clear <= 0) return;
   if (highlight.glowRem > 0) {
-    const blur = highlight.glowRem * paint.remPx * paint.dpr;
+    const blur = highlight.glowRem * paint.remPx * paint.dpr * paint.glowScale;
     if (
       highlight.solid < 1 &&
       drawGradientGlow(paint, placed, highlight, y, blur)

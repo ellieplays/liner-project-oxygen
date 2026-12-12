@@ -7,3 +7,5 @@
 *.webp binary
 *.woff2 binary
 *.node binary
+
+run.bat text eol=crlf

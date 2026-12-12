@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect, type ReactNode } from "react";
+import { useAppearanceStore } from "@/features/settings/store/appearanceStore";
 import PopularTracksSection from "./PopularTracksSection";
 import DailyMixesSection from "./DailyMixesSection";
 import MyWaveHero, { MyWaveBackdrop } from "./MyWaveHero";
@@ -29,6 +30,12 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
   const { items: popularAlbums, isLoading: albumsLoading } = usePopularAlbums();
   const { items: mostSaved, isLoading: savedLoading } = useMostSaved();
   const { data: dailyMixes, isLoading: mixesLoading } = useDailyMixes();
+  const homeSectionOrder = useAppearanceStore(
+    (state) => state.homeSectionOrder,
+  );
+  const homeHiddenSections = useAppearanceStore(
+    (state) => state.homeHiddenSections,
+  );
   const hasMixes = dailyMixes.length > 0;
   const homeBackdrop = useHomeBackdrop(dailyMixes);
 
@@ -84,13 +91,14 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
           </div>
         )}
 
-        {isReady && !nothingLoaded && (
-          <div className="col-start-1 row-start-1 w-full pb-[16px]">
-            <MyWaveHero />
-            {mixesLoading ? (
-              <MixesSectionSkeleton />
-            ) : (
-              hasMixes && (
+        {isReady &&
+          !nothingLoaded &&
+          (() => {
+            const sections: Record<string, ReactNode> = {
+              wave: <MyWaveHero />,
+              mixes: mixesLoading ? (
+                <MixesSectionSkeleton />
+              ) : hasMixes ? (
                 <div style={{ animation: "page-enter 200ms ease-out" }}>
                   <DailyMixesSection
                     mixes={dailyMixes}
@@ -98,54 +106,62 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
                     accentCoverUrl={homeBackdrop.cover}
                   />
                 </div>
-              )
-            )}
-
-            {popularAlbums.length > 0 && (
-              <PopularTracksSection
-                title={t("home.popularAlbums")}
-                items={popularAlbums}
-                headingMarginTop={hasMixesSlot ? "mt-[22px]" : "mt-[14px]"}
-              />
-            )}
-
-            {listeningNow.length > 0 && (
-              <ListeningNowSection
-                title={t("home.whatEveryonesOn")}
-                tracks={listeningNow}
-                headingMarginTop={
-                  hasMixesSlot || popularAlbums.length > 0
-                    ? "mt-[22px]"
-                    : "mt-[14px]"
-                }
-              />
-            )}
-
-            {recentlyPlayed && recentlyPlayed.length > 0 && (
-              <PopularTracksSection
-                title={t("home.jumpBackIn")}
-                items={recentlyPlayed}
-                headingMarginTop="mt-[22px]"
-              />
-            )}
-
-            {popularTracksAllTime && popularTracksAllTime.length > 0 && (
-              <PopularTracksSection
-                title={t("home.mostListened")}
-                items={popularTracksAllTime}
-                headingMarginTop="mt-[22px]"
-              />
-            )}
-
-            {mostSaved.length > 0 && (
-              <PopularTracksSection
-                title={t("home.mostSaved")}
-                items={mostSaved}
-                headingMarginTop="mt-[22px]"
-              />
-            )}
-          </div>
-        )}
+              ) : null,
+              albums:
+                popularAlbums.length > 0 ? (
+                  <PopularTracksSection
+                    title={t("home.popularAlbums")}
+                    items={popularAlbums}
+                    headingMarginTop={hasMixesSlot ? "mt-[22px]" : "mt-[14px]"}
+                  />
+                ) : null,
+              listeningNow:
+                listeningNow.length > 0 ? (
+                  <ListeningNowSection
+                    title={t("home.whatEveryonesOn")}
+                    tracks={listeningNow}
+                    headingMarginTop={
+                      hasMixesSlot || popularAlbums.length > 0
+                        ? "mt-[22px]"
+                        : "mt-[14px]"
+                    }
+                  />
+                ) : null,
+              recent:
+                recentlyPlayed && recentlyPlayed.length > 0 ? (
+                  <PopularTracksSection
+                    title={t("home.jumpBackIn")}
+                    items={recentlyPlayed}
+                    headingMarginTop="mt-[22px]"
+                  />
+                ) : null,
+              mostListened:
+                popularTracksAllTime && popularTracksAllTime.length > 0 ? (
+                  <PopularTracksSection
+                    title={t("home.mostListened")}
+                    items={popularTracksAllTime}
+                    headingMarginTop="mt-[22px]"
+                  />
+                ) : null,
+              mostSaved:
+                mostSaved.length > 0 ? (
+                  <PopularTracksSection
+                    title={t("home.mostSaved")}
+                    items={mostSaved}
+                    headingMarginTop="mt-[22px]"
+                  />
+                ) : null,
+            };
+            return (
+              <div className="col-start-1 row-start-1 w-full pb-[16px]">
+                {homeSectionOrder.map((id) =>
+                  homeHiddenSections.includes(id) ? null : (
+                    <Fragment key={id}>{sections[id]}</Fragment>
+                  ),
+                )}
+              </div>
+            );
+          })()}
 
         {!skeletonExited && (
           <div

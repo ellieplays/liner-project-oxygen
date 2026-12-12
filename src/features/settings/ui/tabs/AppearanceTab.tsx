@@ -5,6 +5,7 @@ import { MenuSelect, ToggleSwitch } from "@/shared/ui";
 import { revealThemeChange } from "@/shared/lib";
 import { SettingBlock, SettingRow, SettingSection } from "../controls";
 import { AccentPicker } from "./AccentPicker";
+import { AppearanceStudio } from "./AppearanceStudio";
 import { ThemePicker, type ThemeMode } from "./ThemePicker";
 import { useAccentStore } from "../../store/accentStore";
 import { useMotionPrefsStore } from "../../store/motionPrefsStore";
@@ -198,6 +199,7 @@ export function AppearanceTab({ searchQuery }: { searchQuery?: string }) {
         ) : null}
       </SettingSection>
       <SidebarSection searchQuery={searchQuery} />
+      <AppearanceStudio searchQuery={searchQuery} />
     </div>
   );
 }

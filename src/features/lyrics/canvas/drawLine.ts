@@ -3,8 +3,7 @@ import { backgroundFont, mainFont, subtitleFont } from "./fonts";
 import { tokenHighlight } from "./timing";
 import type { LineLayout, LyricsTypography } from "./types";
 
-const INACTIVE_ALPHA = 0.3;
-const BACKGROUND_ALPHA = INACTIVE_ALPHA * 0.78;
+const BACKGROUND_ALPHA_RATIO = 0.78;
 const SUBTITLE_ALPHA = 0.6;
 const REM_PX = 16;
 
@@ -33,7 +32,11 @@ export function drawLine(
         ctx,
         top,
         rtl: line.rtl,
-        base: background ? BACKGROUND_ALPHA : INACTIVE_ALPHA,
+        base: background
+          ? type.inactiveAlpha * BACKGROUND_ALPHA_RATIO
+          : type.inactiveAlpha,
+        inactiveBlur: type.inactiveBlur,
+        glowScale: type.glowScale,
         remPx: REM_PX,
         dpr,
       },

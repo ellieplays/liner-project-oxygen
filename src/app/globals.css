@@ -90,6 +90,11 @@
   --radius-lg: 10px;
   --radius-2xl: 14px;
   --radius-3xl: 16px;
+  /* appearance studio scales the radius scale from these (see
+     features/settings/lib/appearance.ts) */
+  --radius-control: 8px;
+  --radius-item: 12px;
+  --radius-panel: 20px;
 }
 
 :root[data-theme="light"],
@@ -272,9 +277,9 @@
   --radius-lg: var(--radius-lg);
   --radius-2xl: var(--radius-2xl);
   --radius-3xl: var(--radius-3xl);
-  --radius-control: 8px;
-  --radius-item: 12px;
-  --radius-panel: 20px;
+  --radius-control: var(--radius-control);
+  --radius-item: var(--radius-item);
+  --radius-panel: var(--radius-panel);
 
   --text-caption: 12px;
   --text-body: 13px;
@@ -424,6 +429,16 @@ img {
     opacity: 1;
     transform: translateZ(0);
   }
+}
+
+/* appearance studio: user-chosen calm UI (settings.appearance.motion) */
+html[data-ui-motion="reduced"] *,
+html[data-ui-motion="reduced"] *::before,
+html[data-ui-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -54,4 +54,34 @@ export interface LyricsTypography {
   lineHeight: number;
   paddingY: number;
   paddingX: number;
+  /** Alpha of lines that are not lit yet (0.05-0.9). */
+  inactiveAlpha: number;
+  /** Blur in CSS px applied to unlit tokens (0 = sharp). */
+  inactiveBlur: number;
+  /** Multiplier on the long-word glow radius. */
+  glowScale: number;
+  /** Alignment override; null keeps each line's own alignment. */
+  align: LineAlign | null;
 }
+
+/** User-facing lyrics style (Appearance studio), mapped into typography. */
+export interface LyricsStyle {
+  /** Font stack override; null uses the --font-montserrat-family default. */
+  family: string | null;
+  weight: number;
+  fontScale: number;
+  inactiveAlpha: number;
+  inactiveBlur: number;
+  glowScale: number;
+  align: LineAlign | null;
+}
+
+export const DEFAULT_LYRICS_STYLE: LyricsStyle = {
+  family: null,
+  weight: 600,
+  fontScale: 1,
+  inactiveAlpha: 0.3,
+  inactiveBlur: 0,
+  glowScale: 1,
+  align: null,
+};

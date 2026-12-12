@@ -21,6 +21,7 @@ import { useTouchBarSync } from "@/features/touchbar";
 import { useOverlaySync } from "@/features/overlay";
 import { useDiscordLinkWarmup, useDiscordSync } from "@/features/discord";
 import { AppRoutes } from "./routes";
+import { IntroAnimation } from "./IntroAnimation";
 import DeeplinkHandler from "./DeeplinkHandler";
 import EnvironmentWarning from "./EnvironmentWarning";
 import { ConnectionIssueModal } from "@/features/connectivity";
@@ -108,6 +109,7 @@ export default function App() {
                   <AuthLock>
                     <AppRoutes />
                   </AuthLock>
+                  <IntroAnimation />
                 </WindowAnimationContainer>
               </RootErrorBoundary>
             </ToastProvider>

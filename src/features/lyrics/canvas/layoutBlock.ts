@@ -1,6 +1,11 @@
 import { groupTokens, isGroup } from "./tokens";
 import type { TextMeasure } from "./textMeasure";
-import type { LyricLineModel, LyricToken, PlacedToken } from "./types";
+import type {
+  LineAlign,
+  LyricLineModel,
+  LyricToken,
+  PlacedToken,
+} from "./types";
 import { alignOffset, rowExtents, wrapRuns, type Run } from "./wrapRuns";
 
 export interface BlockFrame {
@@ -51,11 +56,13 @@ export function layoutBlock(
   measure: TextMeasure,
   frame: BlockFrame,
   baselineAt: (row: number) => number,
+  alignOverride: LineAlign | null = null,
 ): PlacedBlock {
   const runs = blockRuns(tokens, font, measure);
   const placed = wrapRuns(runs, frame.width);
   const extents = rowExtents(runs, placed);
-  const align = line.rtl && line.align === "start" ? "end" : line.align;
+  const baseAlign = alignOverride ?? line.align;
+  const align = line.rtl && baseAlign === "start" ? "end" : baseAlign;
   const result: PlacedToken[] = [];
   for (const item of placed) {
     const run = runs[item.index];

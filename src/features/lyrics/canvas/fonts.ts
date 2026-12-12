@@ -7,6 +7,10 @@ export const LYRICS_TYPOGRAPHY: LyricsTypography = {
   lineHeight: 44.8,
   paddingY: 20,
   paddingX: 8,
+  inactiveAlpha: 0.3,
+  inactiveBlur: 0,
+  glowScale: 1,
+  align: null,
 };
 
 export const BACKGROUND_SCALE = 0.75;

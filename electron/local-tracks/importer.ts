@@ -4,11 +4,15 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { audioExtension, readLocalTrackTags } from "./metadata.js";
+import { coreHashFiles } from "./rustCore.js";
 import { LOCAL_AUDIO_EXTENSIONS, type LocalTrackRecord } from "./types.js";
 
 const SUPPORTED = new Set<string>(LOCAL_AUDIO_EXTENSIONS);
 
 async function hashFile(filePath: string): Promise<string> {
+  const coreIds = await coreHashFiles([filePath]);
+  const coreId = coreIds?.get(filePath);
+  if (coreId) return coreId;
   const hash = crypto.createHash("sha1");
   await pipeline(fs.createReadStream(filePath), hash);
   return hash.digest("hex").slice(0, 20);

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Lyric } from "@braccato/parsers";
-import { LyricsCanvasRenderer } from "@/features/lyrics";
+import { LyricsCanvasRenderer, type LyricsStyle } from "@/features/lyrics";
+import { useAppearanceStore } from "@/features/settings/store/appearanceStore";
+import {
+  fontStackById,
+  sanitizeFontName,
+} from "@/features/settings/lib/appearance";
 import { usePlayerStore } from "../store/playerStore";
 import { playerEngine } from "../engine/playerEngine";
 import { shouldReleaseTopPin, startsPinnedToTop } from "../ui/lyricsTopPin";
@@ -125,6 +130,59 @@ export function useLyricsCanvas(
       rendererRef.current = null;
     };
   }, [refs]);
+
+  const lyricsFontId = useAppearanceStore((state) => state.lyricsFontId);
+  const lyricsCustomFont = useAppearanceStore(
+    (state) => state.lyricsCustomFont,
+  );
+  const lyricsWeight = useAppearanceStore((state) => state.lyricsWeight);
+  const lyricsAlign = useAppearanceStore((state) => state.lyricsAlign);
+  const lyricsFontScale = useAppearanceStore((state) => state.lyricsFontScale);
+  const lyricsInactiveOpacity = useAppearanceStore(
+    (state) => state.lyricsInactiveOpacity,
+  );
+  const lyricsInactiveBlur = useAppearanceStore(
+    (state) => state.lyricsInactiveBlur,
+  );
+  const lyricsGlow = useAppearanceStore((state) => state.lyricsGlow);
+  const lyricsFogTop = useAppearanceStore((state) => state.lyricsFogTop);
+  const lyricsFogBottom = useAppearanceStore((state) => state.lyricsFogBottom);
+
+  useEffect(() => {
+    const custom = sanitizeFontName(lyricsCustomFont);
+    const family =
+      lyricsFontId === "custom"
+        ? custom
+          ? `"${custom}", sans-serif`
+          : null
+        : fontStackById(lyricsFontId);
+    const style: LyricsStyle = {
+      family,
+      weight: lyricsWeight,
+      fontScale: lyricsFontScale,
+      inactiveAlpha: lyricsInactiveOpacity,
+      inactiveBlur: lyricsInactiveBlur,
+      glowScale: lyricsGlow,
+      align: lyricsAlign === "auto" ? null : lyricsAlign,
+    };
+    rendererRef.current?.setLyricsStyle(style);
+  }, [
+    lyricsFontId,
+    lyricsCustomFont,
+    lyricsWeight,
+    lyricsAlign,
+    lyricsFontScale,
+    lyricsInactiveOpacity,
+    lyricsInactiveBlur,
+    lyricsGlow,
+  ]);
+
+  useEffect(() => {
+    rendererRef.current?.setFogInsets(
+      lyricsFogTop / 100,
+      lyricsFogBottom / 100,
+    );
+  }, [lyricsFogTop, lyricsFogBottom]);
 
   useEffect(() => {
     rendererRef.current?.setLyrics(lyrics);

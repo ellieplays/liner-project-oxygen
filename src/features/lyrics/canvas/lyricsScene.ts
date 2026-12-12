@@ -4,7 +4,13 @@ import { LYRICS_TYPOGRAPHY, loadLyricsFonts, resolveFamily } from "./fonts";
 import { layoutLines, type LayoutFrame } from "./layoutLines";
 import { createTextMeasure, type TextMeasure } from "./textMeasure";
 import { maxScrollFor } from "./scrollPlan";
-import type { LineLayout, LyricLineModel, LyricsTypography } from "./types";
+import {
+  DEFAULT_LYRICS_STYLE,
+  type LineLayout,
+  type LyricLineModel,
+  type LyricsStyle,
+  type LyricsTypography,
+} from "./types";
 
 const SIDE_INSET = 24;
 const TOP_INSET = 32;
@@ -20,15 +26,43 @@ export class LyricsScene {
   measure: TextMeasure;
   version = 0;
 
+  private style: LyricsStyle = DEFAULT_LYRICS_STYLE;
+
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
-    host: Element,
+    private readonly host: Element,
     private readonly onFontsReady: () => void,
   ) {
     this.typography = { ...LYRICS_TYPOGRAPHY, family: resolveFamily(host) };
     this.measure = createTextMeasure(ctx);
     document.fonts?.addEventListener("loadingdone", this.remeasure);
     void loadLyricsFonts(this.typography).then(this.remeasure);
+  }
+
+  /** Apply user lyrics style; always relayouts so bitmaps invalidate. */
+  setStyle(style: LyricsStyle) {
+    this.style = style;
+    const scale = style.fontScale;
+    this.typography = {
+      ...LYRICS_TYPOGRAPHY,
+      family: style.family ?? resolveFamily(this.host),
+      weight: style.weight,
+      size: Math.round(LYRICS_TYPOGRAPHY.size * scale),
+      lineHeight: Math.round(LYRICS_TYPOGRAPHY.lineHeight * scale),
+      paddingY: Math.round(LYRICS_TYPOGRAPHY.paddingY * scale),
+      inactiveAlpha: style.inactiveAlpha,
+      inactiveBlur: style.inactiveBlur,
+      glowScale: style.glowScale,
+      align: style.align,
+    };
+    this.measure = createTextMeasure(this.ctx);
+    this.relayout();
+    void loadLyricsFonts(this.typography).then(this.remeasure);
+    this.onFontsReady();
+  }
+
+  get currentStyle(): LyricsStyle {
+    return this.style;
   }
 
   private readonly remeasure = () => {

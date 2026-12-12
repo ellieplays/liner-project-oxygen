@@ -36,7 +36,8 @@ function layoutSubtitle(
   }));
   const placed = wrapRuns(runs, frame.width);
   const extents = rowExtents(runs, placed);
-  const align = line.rtl && line.align === "start" ? "end" : line.align;
+  const baseAlign = type.align ?? line.align;
+  const align = line.rtl && baseAlign === "start" ? "end" : baseAlign;
   const rowHeight = type.size * SUBTITLE_SCALE * 1.3;
   const items = placed.map((item): PlacedText => {
     const ink = runs[item.index].inkWidth;
@@ -72,6 +73,7 @@ function layoutSung(
     measure,
     frame,
     rowBaseline,
+    type.align,
   );
   const background = layoutBlock(
     line,
@@ -80,6 +82,7 @@ function layoutSung(
     measure,
     frame,
     (row) => rowBaseline(main.rows + row),
+    type.align,
   );
   const rows = main.rows + background.rows;
   const textBottom = type.paddingY + rows * type.lineHeight;

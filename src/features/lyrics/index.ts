@@ -48,4 +48,9 @@ export {
   type LyricsClock,
   type EdgesListener,
 } from "./canvas/lyricsCanvasRenderer";
+export {
+  DEFAULT_LYRICS_STYLE,
+  type LyricsStyle,
+  type LineAlign,
+} from "./canvas/types";
 export { LyricsReportMenu } from "./ui/LyricsReportMenu";

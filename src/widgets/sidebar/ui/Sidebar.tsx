@@ -5,6 +5,8 @@ import { SidebarStatusBadge } from "@/features/connectivity";
 import { SidebarLibrary } from "./SidebarLibrary";
 import { SidebarNavItems } from "./SidebarNavItems";
 import { SidebarSettingsButton } from "./SidebarSettingsButton";
+import { useAppearanceStore } from "@/features/settings/store/appearanceStore";
+import { cn } from "@/shared/lib";
 
 export interface SidebarProps {
   searchOpen: boolean;
@@ -12,17 +14,32 @@ export interface SidebarProps {
 }
 
 function Sidebar({ searchOpen, onSearchToggle }: SidebarProps) {
+  const sidebarWidth = useAppearanceStore((state) => state.sidebarWidth);
+  const labeled = sidebarWidth >= 120;
   return (
-    <div className="h-full w-[56px] flex flex-col items-center gap-[6px]">
+    <div
+      className={cn(
+        "h-full w-full flex flex-col gap-[6px]",
+        labeled ? "items-stretch" : "items-center",
+      )}
+    >
       {/* one panel for nav and library; hugs its content and scrolls the
           library once it reaches the avatar */}
       <div className="w-full min-h-0 flex flex-col">
-        <nav className="shrink-0 flex flex-col items-center gap-[8px] pt-[11px] pb-[14px]">
+        <nav
+          className={cn(
+            "shrink-0 flex flex-col gap-[8px] pt-[11px] pb-[14px]",
+            labeled ? "items-stretch px-[10px]" : "items-center",
+          )}
+        >
           <Link
             to="/"
-            aria-label="Liner"
+            title="Liner"
             draggable={false}
-            className="mb-[9px] flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+            className={cn(
+              "mb-[9px] flex items-center cursor-pointer active:scale-95 transition-transform",
+              labeled ? "justify-start gap-[8px] pl-[4px]" : "justify-center",
+            )}
           >
             <svg
               width="34"
@@ -35,6 +52,11 @@ function Sidebar({ searchOpen, onSearchToggle }: SidebarProps) {
             >
               <path d="M4 0C1.79086 0 0 1.79086 0 4V27.2081C0 30.2751 3.30951 32.201 5.97608 30.6859L13.9629 26.1478C16.6295 24.6327 19.939 26.5587 19.939 29.6256V31C19.939 33.2091 21.7298 35 23.939 35H41C43.2091 35 45 33.2091 45 31V27.5586C45 25.3494 43.2091 23.5586 41 23.5586H35.2783C33.0691 23.5586 31.2783 21.7677 31.2783 19.5586V10.0519C31.2783 6.98497 27.9688 5.05899 25.3022 6.57411L17.3153 11.1121C14.6488 12.6273 11.3393 10.7013 11.3393 7.63433V4C11.3393 1.79086 9.54843 0 7.33929 0H4Z" />
             </svg>
+            {labeled ? (
+              <span className="font-montserrat text-[17px] leading-none font-[700] text-text-primary">
+                Liner
+              </span>
+            ) : null}
           </Link>
           <SidebarNavItems
             searchOpen={searchOpen}
@@ -48,7 +70,14 @@ function Sidebar({ searchOpen, onSearchToggle }: SidebarProps) {
 
       {/* 40px avatar in the 52px column: 6px from the sides and the bottom,
           so 12px from the window's left and bottom edges alike */}
-      <div className="mt-auto shrink-0 flex flex-col items-center pb-[6px]">
+      <div
+        className={cn(
+          "mt-auto shrink-0 flex pb-[6px]",
+          labeled
+            ? "flex-row items-center gap-[10px] px-[12px] pb-[10px]"
+            : "flex-col items-center",
+        )}
+      >
         <SidebarStatusBadge />
         <ProfileModalTestButton />
       </div>

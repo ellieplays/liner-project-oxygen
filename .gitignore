@@ -45,6 +45,11 @@ renderer.log
 .liner_local_cache
 signer/
 
+# rust core build output (binary copied to resources/liner-core/)
+/native/liner-core/target/
+/resources/liner-core/liner-core
+/resources/liner-core/liner-core.exe
+
 # agent rules
 GEMINI.md
 .agents/

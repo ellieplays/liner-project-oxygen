@@ -17,10 +17,19 @@ function tweenValue(tween: FogTween, now: number): number {
 
 export class EdgeFog {
   enabled = true;
+  /** Fog depths as fractions of the canvas height. */
+  topInset = FOG_TOP;
+  bottomInset = FOG_BOTTOM;
   private top: FogTween = { from: 0, to: 0, startedAt: 0 };
-  private bottom: FogTween = { from: FOG_BOTTOM, to: FOG_BOTTOM, startedAt: 0 };
+  private bottom: FogTween = {
+    from: FOG_BOTTOM,
+    to: FOG_BOTTOM,
+    startedAt: 0,
+  };
 
   private edges = "";
+  private atTop = true;
+  private atBottom = false;
 
   track(atTop: boolean, atBottom: boolean, now: number): boolean {
     this.update(atTop, atBottom, now);
@@ -31,8 +40,21 @@ export class EdgeFog {
   }
 
   update(atTop: boolean, atBottom: boolean, now: number) {
-    this.top = this.retarget(this.top, atTop ? 0 : FOG_TOP, now);
-    this.bottom = this.retarget(this.bottom, atBottom ? 0 : FOG_BOTTOM, now);
+    this.atTop = atTop;
+    this.atBottom = atBottom;
+    this.top = this.retarget(this.top, atTop ? 0 : this.topInset, now);
+    this.bottom = this.retarget(
+      this.bottom,
+      atBottom ? 0 : this.bottomInset,
+      now,
+    );
+  }
+
+  /** Change the fog depths (fractions of height) with a smooth retarget. */
+  setInsets(top: number, bottom: number, now: number) {
+    this.topInset = top;
+    this.bottomInset = bottom;
+    this.update(this.atTop, this.atBottom, now);
   }
 
   insets(height: number, now: number) {

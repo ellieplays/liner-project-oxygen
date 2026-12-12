@@ -1,5 +1,6 @@
 import path from "node:path";
 import { parseFile } from "music-metadata";
+import { coreProbeFile } from "./rustCore.js";
 
 export interface LocalTrackTags {
   title: string;
@@ -60,6 +61,32 @@ export async function readLocalTrackTags(
 ): Promise<LocalTrackTags> {
   const fallback = namesFromFileName(filePath);
   const mimeType = mimeTypeFor(filePath);
+  try {
+    const probe = await coreProbeFile(filePath);
+    if (probe) {
+      const coverExtension = probe.coverMime
+        ? EXTENSION_BY_IMAGE_MIME[probe.coverMime.toLowerCase()]
+        : undefined;
+      return {
+        title: probe.title?.trim() || fallback.title,
+        artist:
+          probe.artists.filter(Boolean).join(", ").trim() || fallback.artist,
+        ...(probe.album?.trim() ? { album: probe.album.trim() } : {}),
+        durationMs: probe.durationMs ?? 0,
+        mimeType,
+        ...(probe.coverBase64 && coverExtension
+          ? {
+              cover: {
+                data: new Uint8Array(Buffer.from(probe.coverBase64, "base64")),
+                extension: coverExtension,
+              },
+            }
+          : {}),
+      };
+    }
+  } catch {
+    // Fall through to the JS parser below.
+  }
   try {
     const { common, format } = await parseFile(filePath, { duration: true });
     const picture = common.picture?.[0];

@@ -1180,6 +1180,113 @@
       "title": "Accent color",
       "description": "Buttons, sliders and highlights."
     },
+    "studio": {
+      "reset": "Reset all",
+      "presets": {
+        "title": "Presets",
+        "description": "One click restyles colors, font, corners and glass. Tweaking anything below switches to a custom look."
+      },
+      "colors": {
+        "title": "Colors"
+      },
+      "color_bg_canvas": { "title": "Window background" },
+      "color_bg_surface": { "title": "Surface" },
+      "color_bg_primary": { "title": "Base background" },
+      "color_bg_elevated": { "title": "Elevated surfaces" },
+      "color_bg_panel": { "title": "Panels" },
+      "color_text_primary": { "title": "Primary text" },
+      "color_text_secondary": { "title": "Secondary text" },
+      "color_text_tertiary": { "title": "Tertiary text" },
+      "typography": { "title": "Typography" },
+      "font": {
+        "title": "Font",
+        "description": "Interface typeface. Custom means any font installed on this device."
+      },
+      "font_custom": {
+        "title": "Custom font name",
+        "description": "Exact family name as installed, for example Segoe UI or Arial.",
+        "placeholder": "Font family name"
+      },
+      "ui_scale": {
+        "title": "Interface scale",
+        "description": "Scales the whole UI up or down."
+      },
+      "layout": { "title": "Layout and effects" },
+      "radius": {
+        "title": "Corner radius",
+        "description": "Sharp at 0%, extra round at 200%."
+      },
+      "blur": {
+        "title": "Glass blur",
+        "description": "Backdrop blur strength on glass surfaces."
+      },
+      "motion": {
+        "title": "Motion",
+        "description": "Reduced removes animations and transitions."
+      },
+      "motion_full": "Full",
+      "motion_reduced": "Reduced",
+      "intro": {
+        "title": "Intro animation",
+        "description": "Play the logo animation when the app starts. Click or press any key to skip it."
+      },
+      "css": {
+        "title": "Custom CSS",
+        "description": "Your own CSS rules, applied on top of everything. Saved automatically.",
+        "placeholder": ".song-row:hover { background: rgba(255,255,255,0.1); }"
+      },
+      "css_clear": "Clear CSS",
+      "frame": { "title": "Frame and placement" },
+      "sidebar_width": {
+        "title": "Sidebar width",
+        "description": "56px is the icon rail. Wider sidebars show text labels."
+      },
+      "sidebar_position": { "title": "Sidebar position" },
+      "position_left": "Left",
+      "position_right": "Right",
+      "player_position": { "title": "Player bar position" },
+      "player_bottom": "Bottom",
+      "player_top": "Top",
+      "player_style": { "title": "Player bar style" },
+      "style_classic": "Classic",
+      "style_floating": "Floating",
+      "controls_side": { "title": "Window controls side" },
+      "home": { "title": "Home feed sections" },
+      "home_section_wave": "My Wave hero",
+      "home_section_mixes": "Your Mixes",
+      "home_section_albums": "Top Albums",
+      "home_section_listening_now": "What everyone's listening to",
+      "home_section_recent": "Jump back in",
+      "home_section_most_listened": "Most listened",
+      "home_section_most_saved": "Most saved",
+      "move_up": "Move up",
+      "move_down": "Move down",
+      "lyrics": { "title": "Lyrics" },
+      "lyrics_font": {
+        "title": "Lyrics font size",
+        "description": "Applies to the fullscreen synced lyrics."
+      },
+      "lyrics_opacity": { "title": "Inactive lines opacity" },
+      "lyrics_blur": { "title": "Inactive lines blur" },
+      "lyrics_family": {
+        "title": "Lyrics font",
+        "description": "Typeface for the fullscreen lyrics. Montserrat is the default look."
+      },
+      "lyrics_custom_font": { "title": "Custom lyrics font name" },
+      "lyrics_weight": { "title": "Lyrics font weight" },
+      "lyrics_align": {
+        "title": "Lyrics alignment",
+        "description": "Auto follows each song's own lyric alignment."
+      },
+      "lyrics_align_auto": "Auto",
+      "lyrics_align_center": "Center",
+      "lyrics_glow": {
+        "title": "Sung word glow",
+        "description": "Glow radius on long held words while they are sung."
+      },
+      "lyrics_fog_top": { "title": "Top edge fade" },
+      "lyrics_fog_bottom": { "title": "Bottom edge fade" }
+    },
     "branding": {
       "title": "Branding",
       "description": "Choose the logo accent color.",
