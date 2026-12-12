@@ -5,6 +5,7 @@ on:
     tags:
       - "v*"
       - "[0-9]+.[0-9]+.[0-9]+*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -32,7 +33,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build Linux packages (AppImage & deb)
-        run: pnpm run electron:build:linux
+        run: pnpm run electron:build:linux --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VITE_API_URL: https://api.tryliner.fun
@@ -69,7 +70,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build Windows installer (NSIS)
-        run: pnpm run electron:build:win
+        run: pnpm run electron:build:win --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VITE_API_URL: https://api.tryliner.fun
@@ -105,7 +106,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build macOS packages (DMG & ZIP)
-        run: pnpm run electron:build:mac
+        run: pnpm run electron:build:mac --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: false
