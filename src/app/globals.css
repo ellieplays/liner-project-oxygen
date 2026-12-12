@@ -431,6 +431,40 @@ img {
   }
 }
 
+/* directional page navigation (data-page-direction set by AppRoutes):
+   forward pages slide in from the right, back pages from the left.
+   No filter blur: it would switch off the glass inside while running. */
+html[data-page-direction="forward"] .page-transition,
+html[data-page-direction="forward"] .page-transition-kept {
+  animation-name: page-enter-forward;
+}
+html[data-page-direction="back"] .page-transition,
+html[data-page-direction="back"] .page-transition-kept {
+  animation-name: page-enter-back;
+}
+
+@keyframes page-enter-forward {
+  from {
+    opacity: 0;
+    transform: translate3d(22px, 4px, 0) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes page-enter-back {
+  from {
+    opacity: 0;
+    transform: translate3d(-22px, 4px, 0) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 /* appearance studio: user-chosen calm UI (settings.appearance.motion) */
 html[data-ui-motion="reduced"] *,
 html[data-ui-motion="reduced"] *::before,

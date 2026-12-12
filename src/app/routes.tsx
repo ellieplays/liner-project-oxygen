@@ -1,4 +1,10 @@
-import { Activity, useContext, useRef, type ReactElement } from "react";
+import {
+  Activity,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  type ReactElement,
+} from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import HomePage from "@/features/home/ui/HomePage";
 import LibraryPage from "@/features/library/ui/LibraryPage";
@@ -36,9 +42,34 @@ const KEPT_PAGES: ReadonlyArray<{ path: string; element: ReactElement }> = [
 
 const PLAYER_PATH = "/player";
 
+/** Navigation depth per route; drives the directional page transition. */
+function routeRank(pathname: string): number {
+  if (pathname === "/") return 0;
+  if (pathname === "/library") return 1;
+  if (pathname.startsWith("/library/")) return 2;
+  if (pathname === "/artist" || pathname === "/collection") return 3;
+  return 1;
+}
+
 export function AppRoutes() {
   const location = useLocation();
   const inFullscreenOverlay = useContext(FullscreenRouteContext);
+  const previousPathnameRef = useRef<string | null>(null);
+
+  // Runs before paint, so kept pages (Activity visibility toggle) start
+  // their replayed animation with the correct direction already set.
+  useLayoutEffect(() => {
+    const previous = previousPathnameRef.current;
+    previousPathnameRef.current = location.pathname;
+    const root = document.documentElement;
+    if (!previous || previous === location.pathname) {
+      root.dataset.pageDirection = "none";
+      return;
+    }
+    const delta = routeRank(location.pathname) - routeRank(previous);
+    root.dataset.pageDirection =
+      delta > 0 ? "forward" : delta < 0 ? "back" : "none";
+  }, [location.pathname]);
   const shellLocationRef = useRef(location);
   if (location.pathname !== PLAYER_PATH) shellLocationRef.current = location;
 
