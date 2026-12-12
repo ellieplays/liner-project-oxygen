@@ -60,7 +60,10 @@
       "dist-electron/**/*"
     ],
     "extraResources": [
-      { "from": "resources/liner-core", "to": "liner-core" }
+      {
+        "from": "resources/liner-core",
+        "to": "liner-core"
+      }
     ],
     "linux": {
       "executableName": "liner",

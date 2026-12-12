@@ -960,7 +960,9 @@ export default function AppFrame({ children }: AppFrameProps) {
   const coverGlow = useEffectiveCoverGlow();
   const sidebarWidth = useAppearanceStore((state) => state.sidebarWidth);
   const sidebarPosition = useAppearanceStore((state) => state.sidebarPosition);
-  const playerBarPosition = useAppearanceStore((state) => state.playerBarPosition);
+  const playerBarPosition = useAppearanceStore(
+    (state) => state.playerBarPosition,
+  );
   const playerBarStyle = useAppearanceStore((state) => state.playerBarStyle);
   const playerOnTop = playerBarPosition === "top";
   const floatingPlayer = playerBarStyle === "floating";
