@@ -1,9 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { shell } from "electron";
+import { app, shell } from "electron";
 import { handleTrusted } from "../ipc-guard.js";
 import { SavedTrackLibrary } from "./library.js";
-import { storageRoot } from "../storage-location.js";
 import type {
   SavedLyricsState,
   SavedTrackInput,
@@ -96,7 +95,8 @@ const stringList = (value: unknown): string[] =>
       )
     : [];
 
-const savedTracksRoot = () => path.join(storageRoot(), "saved-tracks");
+const savedTracksRoot = () =>
+  path.join(app.getPath("userData"), "saved-tracks");
 
 export function createSavedTrackLibrary() {
   return new SavedTrackLibrary(savedTracksRoot());

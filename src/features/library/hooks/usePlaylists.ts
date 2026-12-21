@@ -19,7 +19,6 @@ export interface LibraryPlaylistSummary {
   trackCount: number;
   coverUrl: string;
   coverUrls: string[];
-  customCover: boolean;
   updatedAt: string;
   createdAt: string;
   revision: number;
@@ -38,7 +37,6 @@ export interface LibraryPlaylistDetail {
   trackCount: number;
   coverUrl: string;
   coverUrls: string[];
-  customCover: boolean;
   revision: number;
   isPublic: boolean;
   tracks: Track[];
@@ -133,15 +131,10 @@ const listeners = new Set<() => void>();
 let view = { data: cache, error: undefined as unknown, isLoading: true };
 
 function toSummary(playlist: UserPlaylist): LibraryPlaylistSummary {
-  const own = playlist.coverUrl ? mediaUrl(playlist.coverUrl) : "";
-  const mosaic = playlist.coverUrls.map((url) => mediaUrl(url)).filter(Boolean);
-  const coverUrls = own ? [own] : mosaic;
-  return {
-    ...playlist,
-    coverUrl: coverUrls[0] ?? "",
-    coverUrls,
-    customCover: Boolean(own),
-  };
+  const coverUrls = playlist.coverUrls
+    .map((url) => mediaUrl(url))
+    .filter(Boolean);
+  return { ...playlist, coverUrl: coverUrls[0] ?? "", coverUrls };
 }
 
 export function rememberCreatedPlaylist(playlist: UserPlaylist) {
@@ -299,8 +292,7 @@ function toDetail({
   items,
   nextCursor,
 }: ApiUserPlaylistDetails): LibraryPlaylistDetail {
-  const own = playlist.coverUrl ? mediaUrl(playlist.coverUrl) : "";
-  const covers = own ? [own] : extractCovers(items);
+  const covers = extractCovers(items);
   return {
     id: playlist.id,
     ownerId: playlist.ownerId,
@@ -311,7 +303,6 @@ function toDetail({
     trackCount: playlist.trackCount,
     coverUrl: covers[0] ?? "",
     coverUrls: covers,
-    customCover: Boolean(own),
     revision: playlist.revision,
     isPublic: playlist.isPublic,
     tracks: items.map(toTrack),

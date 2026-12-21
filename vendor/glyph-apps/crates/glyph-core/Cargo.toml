@@ -1,0 +1,81 @@
+[package]
+name = "glyph-core"
+description = "GPUI-free core of Glyph: providers, resolver, server client, library, lyrics, import, updater."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+glyph-errors = { workspace = true, features = ["serde", "serde_json", "reqwest"] }
+glyph-protocol = { workspace = true, features = ["release-verify"] }
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+flume.workspace = true
+tokio = { workspace = true, features = ["process"] }
+futures.workspace = true
+reqwest.workspace = true
+# Jam pushes (`/v1/jam/{code}/live`); rustls like reqwest.
+tokio-tungstenite = { version = "0.28", default-features = false, features = ["connect", "handshake", "rustls-tls-webpki-roots"] }
+async-trait = "0.1"
+toml = "0.8"
+dirs = "6"
+sha2 = "0.10"
+tempfile = "3"
+semver = "1"
+sys-locale = "0.3"
+uuid = { version = "1", features = ["v4"] }
+rand = "0.8"
+# Local calendar time for listening statistics.
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# Tags + embedded covers of imported audio files (same build as glyph-audio).
+symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac", "isomp4", "flac", "ogg", "vorbis", "wav", "pcm", "alac", "adpcm", "mkv"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+mozjpeg = { version = "0.10", default-features = false }
+mozjpeg-sys = { version = "2.2.3", default-features = false, features = ["unwinding"] }
+webp = { version = "0.3.1", default-features = false }
+self-replace = "1"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+flate2 = "1"
+base64 = "0.22"
+tar = "0.4"
+# Password key derivation on the device (see glyph_protocol::password_kdf).
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+chacha20poly1305 = "0.11"
+# End-to-end encrypted sync (src/e2e.rs): key derivation, device keys and
+# the pairing-code key exchange.
+hkdf = "0.12"
+hmac = "0.12"
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+spake2 = "0.4"
+# Glyph's own YouTube audio resolver (in process: no Python start-up).
+r-dlp = { git = "https://github.com/glyphmusic/r-dlp", tag = "v0.3.1" }
+# Plugin code: WebAssembly in an interpreter (no JIT, so it runs on phones
+# too), with fuel and memory limits (see src/plugin_host.rs).
+wasmi = { version = "1.1", default-features = false, features = ["std"] }
+# Plugin code as plain JavaScript: QuickJS (interpreter, memory limit and
+# interrupt handler for a time budget), no files or network of its own
+# (see src/plugin_script.rs).
+rquickjs = "0.9"
+
+[target.'cfg(target_os = "android")'.dependencies]
+rquickjs = { version = "0.9", features = ["bindgen"] }
+
+[dev-dependencies]
+# Plugin host tests write their modules as text.
+wat = "1"
+
+# Account refresh token in the OS keychain (same backends as glyph-server).
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+# MachineGuid for the hardware id servers can ban (see src/hardware.rs).
+winreg = "0.56"
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["async-secret-service", "tokio", "crypto-rust"] }

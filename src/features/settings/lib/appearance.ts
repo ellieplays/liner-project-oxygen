@@ -69,6 +69,15 @@ export interface AppearanceValues {
   /** Edge fog depths, percent of the canvas height. */
   lyricsFogTop: number;
   lyricsFogBottom: number;
+  /** User-picked PNG shown full-window behind the app, as a data URL. */
+  customBackground: string;
+  /** Blur radius in px for the custom background, 0-100. */
+  customBackgroundBlur: number;
+  /** The real Glyph UI (vendored glyph-ui) replaces the Oxygen shell. */
+  glyphEnabled: boolean;
+  /** The v0.2.11 ("old UI") look: Inter, monochrome primary buttons,
+   *  default Tailwind radius steps. Mutually exclusive with glyph. */
+  linerOldUi: boolean;
 }
 
 const emptyColors = (): Record<AppearanceColorKey, string> => ({
@@ -109,6 +118,10 @@ export const DEFAULT_APPEARANCE_VALUES: AppearanceValues = {
   lyricsGlow: 1,
   lyricsFogTop: 22,
   lyricsFogBottom: 26,
+  customBackground: "",
+  customBackgroundBlur: 32,
+  glyphEnabled: false,
+  linerOldUi: false,
 };
 
 export interface ColorFieldMeta {
@@ -442,7 +455,34 @@ export function normalizeAppearanceValues(input: unknown): AppearanceValues {
     lyricsGlow: Math.round(clampNumber(raw.lyricsGlow, 0, 2, 1) * 100) / 100,
     lyricsFogTop: Math.round(clampNumber(raw.lyricsFogTop, 0, 40, 22)),
     lyricsFogBottom: Math.round(clampNumber(raw.lyricsFogBottom, 0, 40, 26)),
+    customBackground: normalizeCustomBackground(raw.customBackground),
+    customBackgroundBlur: Math.round(
+      clampNumber(raw.customBackgroundBlur, 0, 100, 32),
+    ),
+    glyphEnabled: raw.glyphEnabled === true,
+    linerOldUi: raw.linerOldUi === true && raw.glyphEnabled !== true,
   };
+}
+
+/**
+ * Only image data URLs made from a picked file are kept: the persisted
+ * value is capped so a huge PNG cannot blow the storage quota, and
+ * anything else (remote URLs, corrupt rows) falls back to no background.
+ */
+export const CUSTOM_BACKGROUND_MAX_LENGTH = 2_500_000;
+
+/**
+ * Glyph's own accent (glyph-ui/src/app.css `--accent`). The real
+ * glyph-ui drives its theme itself; this is only mirrored into
+ * Oxygen's accent store so window chrome matches while it runs.
+ */
+export const GLYPH_THEME_ACCENT = "#ff5fd2";
+
+export function normalizeCustomBackground(value: unknown): string {
+  if (typeof value !== "string") return "";
+  if (!/^data:image\/(?:png|jpe?g|webp|avif);base64,/i.test(value)) return "";
+  if (value.length > CUSTOM_BACKGROUND_MAX_LENGTH) return "";
+  return value;
 }
 
 export interface AppearancePreset {

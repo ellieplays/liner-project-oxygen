@@ -14,13 +14,6 @@ interface OverlaySettingsState extends OverlaySettings {
   /** its switch shows in the overlay settings once found (five clicks on the overlay tab) */
   mascotUnlocked: boolean;
   setMascot: (mascot: boolean) => void;
-  setAutoShowOnBlur: (autoShowOnBlur: boolean) => void;
-  setRememberPosition: (rememberPosition: boolean) => void;
-  /** the lyrics tray under the overlay card (the overlay page gets it with the player state) */
-  showLyrics: boolean;
-  setShowLyrics: (showLyrics: boolean) => void;
-  openMainOnDoubleClick: boolean;
-  setOpenMainOnDoubleClick: (openMainOnDoubleClick: boolean) => void;
   unlockMascot: () => void;
 }
 
@@ -30,8 +23,6 @@ const DEFAULT_SETTINGS: OverlaySettings = {
   shortcut: "Alt+Shift+O",
   autoShowOnMinimize: true,
   alwaysOnTop: true,
-  autoShowOnBlur: false,
-  rememberPosition: false,
 };
 
 function notifyElectron(patch: Partial<OverlaySettings>) {
@@ -70,19 +61,6 @@ export const useOverlaySettingsStore = create<OverlaySettingsState>()(
         notifyElectron({ alwaysOnTop });
       },
       // the overlay page gets it with the player state (useOverlaySync), not through electron
-      setAutoShowOnBlur: (autoShowOnBlur) => {
-        set({ autoShowOnBlur });
-        notifyElectron({ autoShowOnBlur });
-      },
-      setRememberPosition: (rememberPosition) => {
-        set({ rememberPosition });
-        notifyElectron({ rememberPosition });
-      },
-      showLyrics: true,
-      setShowLyrics: (showLyrics) => set({ showLyrics }),
-      openMainOnDoubleClick: true,
-      setOpenMainOnDoubleClick: (openMainOnDoubleClick) =>
-        set({ openMainOnDoubleClick }),
       mascot: false,
       mascotUnlocked: false,
       setMascot: (mascot) => set({ mascot }),

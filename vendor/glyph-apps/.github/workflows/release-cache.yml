@@ -1,0 +1,32 @@
+# Tag runs can restore dependencies saved on main. Only warm runs write them.
+name: Release cache
+
+on:
+  push:
+    branches: [main]
+    paths:
+      # Version bumps change Cargo files just before a tag. Avoid racing
+      # the release for runners. Refresh on workflow changes and twice a week.
+      - .github/workflows/release-build.yml
+      - .github/workflows/release-desktop.yml
+      - .github/workflows/release-cache.yml
+      - .github/workflows/android.yml
+  schedule:
+    - cron: "17 2 * * 2,5"
+  workflow_dispatch:
+
+concurrency:
+  group: release-cache
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/release-build.yml
+
+  android:
+    uses: ./.github/workflows/android.yml
+    with:
+      warm_cache: true

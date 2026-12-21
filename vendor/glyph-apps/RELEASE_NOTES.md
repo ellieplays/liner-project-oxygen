@@ -1,0 +1,52 @@
+# Glyph 0.20.5 - 2026-12-18
+
+- Rounded corners look like they did in 0.20.3 again.
+
+## Glyph 0.20.4 - 2026-12-18
+
+- New: stats for nerds. Open it from the "More options" menu in the player or the menu of the playing song to see codec, bitrate, sample rate, file size, buffer, dropouts, loudness and output device. The copy button puts everything on the clipboard.
+- Video mode is now a beta and off by default. While it is off, Glyph hides it in Now Playing and in the menus. Turn it on in Settings > Appearance > Beta.
+- Artist pages now show upcoming singles, EPs and albums when the catalog lists a release date. Tap the bell to get a reminder in Glyph on this device. Manage reminders under Notifications > Releases.
+- With "Install updates automatically" on, new versions install in the background. The update button at the top shows the download progress, then turns into a restart button.
+- The update button at the top is always a small icon now. Wide windows no longer show the old text with the version.
+- "What's new" shows whether each version is Stable or Latest.
+- Right-click a button at the top right (press and hold on phones), such as connection quality or notifications, to hide it until Glyph restarts. Connection quality and playback mode can also be set to always show there. The notification bell can stay hidden until you turn it back on in Settings > Notifications, which the web player now has too.
+- When YouTube plays on this device, connection quality now measures the way to YouTube instead of the way to status.glyph.my.
+- New releases come first in the notifications.
+- Labels that slide when they change, like the pickers on Home, no longer end in dots: long ones move to the next line. On phones, a long lyric line under the cover glides sideways so you can read all of it.
+- Non-music account sessions (Glyph ID and Glyph Browser) no longer appear in playback device lists, and "Download on another device" excludes Glyph Web, Wear OS, Glyph ID and Glyph Browser.
+
+## Glyph 0.20.3 - 2026-12-17
+
+- On Windows, Glyph now quits properly when another program (such as an installer or `taskkill`) asks it to close. Before, it could keep playing with no window.
+
+## Glyph 0.20.2 - 2026-12-17
+
+- On Windows, Glyph asks WebView2 to use less memory after a few seconds in the background when background throttling is on.
+- Minimizing Glyph now lets the main window go to sleep while music keeps playing. Restoring the window wakes it again.
+
+## Glyph 0.20.1 - 2026-12-17
+
+- Browsing albums and artists uses less memory. Glyph loads artwork near the visible area and picks a resolution suited to its display size.
+- Small covers that load quickly appear without a loading animation.
+- Liquid Glass releases its graphics resources when you close the last view that uses its controls.
+
+## Glyph 0.20.0 - 2026-12-17
+
+- Glyph loads pages and panels on demand and shows long queues in batches of 40 songs.
+
+- Adjust how much Liquid Glass controls stretch in Settings > Appearance > Beta. Hovering over a tab keeps a single selection, and dropdowns show one scrollbar.
+
+- Glyph tells you when storage is full, a file is locked or a download was interrupted. Check recent errors for the code and suggested fix.
+- Turning off Jolly also stops snow when you type or use the player.
+
+- Glyph retries interrupted streams and keeps your place if playback stops mid-song.
+- Playback errors now tell you whether the source refused access, the connection timed out or the audio ended early.
+
+## Glyph 0.19.9 - 2026-12-16
+
+- In Settings > Appearance, customize Liquid Glass or use the Apple Music layout independently. On phones, collapse the mini player to its cover.
+- Search privately for one song or listen privately for 30 minutes, 1 hour or 3 hours. Private activity stays out of search history, recently played, statistics and recommendations. Restarting Glyph ends the session.
+- Signing in turns listening statistics back on once for accounts with an old disabled setting. New opt-outs apply across devices.
+- Crossfade starts the next song sooner when a track ends with several seconds of silence.
+- Local songs from another device appear unavailable instead of playing an online match. Tracks without artist information no longer share an invented artist.

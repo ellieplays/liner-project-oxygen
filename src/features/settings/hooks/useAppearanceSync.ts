@@ -65,6 +65,14 @@ export function useAppearanceSync() {
   const lyricsGlow = useAppearanceStore((state) => state.lyricsGlow);
   const lyricsFogTop = useAppearanceStore((state) => state.lyricsFogTop);
   const lyricsFogBottom = useAppearanceStore((state) => state.lyricsFogBottom);
+  const customBackground = useAppearanceStore(
+    (state) => state.customBackground,
+  );
+  const customBackgroundBlur = useAppearanceStore(
+    (state) => state.customBackgroundBlur,
+  );
+  const glyphEnabled = useAppearanceStore((state) => state.glyphEnabled);
+  const linerOldUi = useAppearanceStore((state) => state.linerOldUi);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -97,6 +105,10 @@ export function useAppearanceSync() {
       lyricsGlow,
       lyricsFogTop,
       lyricsFogBottom,
+      customBackground,
+      customBackgroundBlur,
+      glyphEnabled,
+      linerOldUi,
     };
     const vars = appearanceCssVars(values);
     for (const [name, value] of Object.entries(vars)) {
@@ -156,5 +168,9 @@ export function useAppearanceSync() {
     lyricsGlow,
     lyricsFogTop,
     lyricsFogBottom,
+    customBackground,
+    customBackgroundBlur,
+    glyphEnabled,
+    linerOldUi,
   ]);
 }

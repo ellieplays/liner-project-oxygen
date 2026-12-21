@@ -11,6 +11,7 @@ export interface UpdaterState {
   downloadProgress: UpdateDownloadProgress | null;
   error: string | null;
   dismissedVersion: string | null;
+  isTestMode: boolean;
 
   // actions
   checkForUpdates: () => Promise<void>;
@@ -18,13 +19,12 @@ export interface UpdaterState {
   openDialog: () => void;
   startDownload: () => Promise<void>;
   installUpdate: () => Promise<void>;
+  triggerTestUpdate: () => void;
   reset: () => void;
   initUpdaterListeners: () => () => void;
 }
 
-function messageOf(err: unknown, fallback: string): string {
-  return (err instanceof Error && err.message) || fallback;
-}
+let testTimer: NodeJS.Timeout | null = null;
 
 export const useUpdaterStore = create<UpdaterState>((set, get) => ({
   status: "idle",
@@ -33,6 +33,7 @@ export const useUpdaterStore = create<UpdaterState>((set, get) => ({
   downloadProgress: null,
   error: null,
   dismissedVersion: null,
+  isTestMode: false,
 
   checkForUpdates: async () => {
     const electron = window.linerElectron;
@@ -52,14 +53,15 @@ export const useUpdaterStore = create<UpdaterState>((set, get) => ({
           updateInfo: info,
           isDialogOpen: !isDismissed,
           error: null,
+          isTestMode: false,
         });
       } else {
         set({ status: "idle", error: res.error || null });
       }
-    } catch (err) {
+    } catch (err: any) {
       set({
         status: "error",
-        error: messageOf(err, "Failed to check for updates"),
+        error: err?.message || "Failed to check for updates",
       });
     }
   },
@@ -75,7 +77,51 @@ export const useUpdaterStore = create<UpdaterState>((set, get) => ({
     }
   },
 
+  triggerTestUpdate: () => {
+    if (testTimer) clearInterval(testTimer);
+    set({
+      isTestMode: true,
+      status: "available",
+      updateInfo: {
+        version: "9.9.9-test",
+        releaseNotes:
+          "<b>Test Release v9.9.9</b><br/>Simulated test update for verification of download progress and installation flow.",
+      },
+      isDialogOpen: true,
+      downloadProgress: null,
+      error: null,
+    });
+  },
+
   startDownload: async () => {
+    if (get().isTestMode) {
+      set({ isDialogOpen: false, status: "downloading", error: null });
+      let currentPercent = 0;
+      const totalBytes = 42.5 * 1024 * 1024;
+      if (testTimer) clearInterval(testTimer);
+
+      testTimer = setInterval(() => {
+        currentPercent += 20;
+        if (currentPercent >= 100) {
+          if (testTimer) clearInterval(testTimer);
+          set({
+            status: "downloaded",
+            downloadProgress: null,
+          });
+        } else {
+          set({
+            downloadProgress: {
+              percent: currentPercent,
+              transferred: (totalBytes * currentPercent) / 100,
+              total: totalBytes,
+              bytesPerSecond: 2 * 1024 * 1024,
+            },
+          });
+        }
+      }, 500);
+      return;
+    }
+
     const electron = window.linerElectron;
     if (!electron?.downloadUpdate) return;
 
@@ -85,24 +131,35 @@ export const useUpdaterStore = create<UpdaterState>((set, get) => ({
       if (!res.success && res.error) {
         set({ status: "error", error: res.error });
       }
-    } catch (err) {
-      set({ status: "error", error: messageOf(err, "Download failed") });
+    } catch (err: any) {
+      set({ status: "error", error: err?.message || "Download failed" });
     }
   },
 
   installUpdate: async () => {
     const electron = window.linerElectron;
-    if (!electron?.quitAndInstall) return;
+    if (!electron?.quitAndInstall) {
+      if (get().isTestMode) {
+        get().reset();
+      }
+      return;
+    }
     try {
       await electron.quitAndInstall();
-    } catch (err) {
-      set({ status: "error", error: messageOf(err, "Installation failed") });
+    } catch (err: any) {
+      if (get().isTestMode) {
+        get().reset();
+      } else {
+        set({ status: "error", error: err?.message || "Installation failed" });
+      }
     }
   },
 
   reset: () => {
+    if (testTimer) clearInterval(testTimer);
     set({
       status: "idle",
+      isTestMode: false,
       updateInfo: null,
       isDialogOpen: false,
       downloadProgress: null,

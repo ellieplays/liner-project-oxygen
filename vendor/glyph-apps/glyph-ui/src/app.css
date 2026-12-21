@@ -1,0 +1,402 @@
+/* Glyph tokens, from src/theme.rs. Flat UI: glow only in the background
+   (lib/glow.ts), panels, text and buttons are flat. */
+@font-face { font-family: Figtree; font-weight: 300 900; src: url("$assets/fonts/Figtree-Variable.woff2") format("woff2"); font-display: swap; size-adjust: 108%; }
+@font-face { font-family: Onest; font-weight: 100 900; src: url("$assets/fonts/Onest-Variable.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Inter; font-weight: 400; src: url("$assets/fonts/Inter-Regular.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Inter; font-weight: 500; src: url("$assets/fonts/Inter-Medium.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Inter; font-weight: 600; src: url("$assets/fonts/Inter-SemiBold.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Inter; font-weight: 700; src: url("$assets/fonts/Inter-Bold.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 300; src: url("$assets/fonts/JetBrainsMono-Light.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url("$assets/fonts/JetBrainsMono-Regular.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url("$assets/fonts/JetBrainsMono-Medium.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url("$assets/fonts/JetBrainsMono-Bold.woff2") format("woff2"); font-display: swap; }
+
+:root {
+  /* Bottom sheets never grow wider than this (phone turned sideways, tablets). */
+  --sheet-max: 520px;
+  /* theme.rs: set from the colour theme at run time (state.ts applyTheme) */
+  --bg: #030303;
+  --accent: #ff5fd2;
+  --accent-h: 316;
+  --accent-s: 100%;
+  /* text ink (light; on bright backgrounds, `.ink-dark` flips it) */
+  --ink: 242, 242, 242;
+  --ink-inv: 13, 13, 13;
+  --text: rgba(var(--ink), 1);
+  --dim: rgba(var(--ink), .72);
+  --faint: rgba(var(--ink), .56);
+  --ghost: rgba(var(--ink), .22);
+  --panel: rgba(0, 0, 0, .68);
+  --panel-strong: rgba(0, 0, 0, .75);
+  --panel-light: rgba(0, 0, 0, .60);
+  --border: rgba(255, 255, 255, .12);
+  --border-strong: rgba(255, 255, 255, .15);
+  --border-faint: rgba(255, 255, 255, .10);
+  --hover: rgba(255, 255, 255, .06);
+  --active: rgba(255, 255, 255, .10);
+  --card: rgba(20, 20, 20, .75);
+  --card-hover: rgba(31, 31, 31, .82);
+  --danger: hsl(355 86% 58%);
+  --ok: hsl(140 55% 62%);
+  --warn: hsl(40 90% 62%);
+  --tip-bg: rgba(31, 31, 31, .98);
+  /* sizes (theme.rs); --k is the text size factor from Settings > Appearance */
+  --k: 1;
+  --xs: calc(12px * var(--k));
+  --sm: calc(13.5px * var(--k));
+  --md: calc(14.5px * var(--k));
+  --lg: calc(18px * var(--k));
+  --hd-fs: calc(26px * var(--k));
+  --titlebar-h: 44px;
+  --sidebar-w: 64px;
+  --player-h: 80px;
+  --gap: 10px;
+  --radius: 10px;
+  --page-x: 32px;
+  --page-top: 20px;
+  --font: Figtree, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fw-body: 480;
+  --mono: "JetBrains Mono", Consolas, "Cascadia Mono", Menlo, monospace;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+  color-scheme: dark;
+}
+html[data-font="figtree"] {
+  --font: Figtree, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --xs: calc(12px * var(--k));
+  --sm: calc(13.5px * var(--k));
+  --md: calc(14.5px * var(--k));
+  --lg: calc(18px * var(--k));
+  --hd-fs: calc(26px * var(--k));
+  --fw-body: 480;
+}
+html[data-font="onest"] {
+  --font: Onest, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --xs: calc(11.5px * var(--k));
+  --sm: calc(12.5px * var(--k));
+  --md: calc(13.5px * var(--k));
+  --lg: calc(16px * var(--k));
+  --hd-fs: calc(24px * var(--k));
+  --fw-body: 400;
+}
+html[data-font="inter"] {
+  --font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --xs: calc(11.5px * var(--k));
+  --sm: calc(12.5px * var(--k));
+  --md: calc(13.5px * var(--k));
+  --lg: calc(16px * var(--k));
+  --hd-fs: calc(24px * var(--k));
+  --fw-body: 400;
+}
+html.icons-outline { --fw-body: 400; }
+html.compact { --page-x: 16px; --page-top: 8px; }
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; height: var(--app-h, 100dvh); background: var(--bg); overflow: hidden; overflow: clip; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+/* The mini player window (Tauri): only the card / bar shows, its corners round. */
+html.mini-window, html.mini-window body { background: transparent; }
+/* Android share sheet over another app (App.svelte, #share). */
+html.share-sheet, html.share-sheet body { background: transparent; }
+body { color: var(--text); font: var(--fw-body, 400) var(--md)/1.35 var(--font); -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: default; }
+#app { height: 100%; }
+/* align-items: older WebViews (Android System WebView, some WebView2) line a
+   flex button's children up at the start instead of stretching them, so a
+   title inside a card button grew past the card instead of being cut off. */
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; align-items: normal; touch-action: manipulation; }
+input, textarea { font: inherit; color: inherit; user-select: text; -webkit-user-select: text; }
+a { color: inherit; text-decoration: none; }
+img { display: block; -webkit-user-drag: none; }
+:focus { outline: none; }
+:is(button, a, select, [tabindex], [role="slider"]):focus-visible:where(:not([data-pointer-focus])) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+:is([role="dialog"], [role="menu"], [role="listbox"]):focus-visible { outline: none; }
+
+/* Scroll direction memory (lib/scroll-intent.ts): right after scrolling up or
+   down, sideways rows only pan up/down, so a swipe that starts on them keeps
+   moving the page; right after swiping a row sideways, that row only pans
+   sideways. */
+:root.scroll-y [data-hscroll] { touch-action: pan-y; }
+[data-hscroll].scroll-x { touch-action: pan-x; }
+
+.mono { font-family: var(--mono); font-variant-ligatures: none; }
+.trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dim { color: var(--dim); }
+.faint { color: var(--faint); }
+.ghost { color: var(--ghost); }
+.accent { color: var(--accent); }
+.flex1 { flex: 1; min-width: 0; }
+.row-c { display: flex; align-items: center; }
+.col { display: flex; flex-direction: column; }
+
+/* Text that sits on a bright background flips to dark ink
+   (theme.rs / Background.svelte adaptive ink). */
+.ink-dark {
+  --ink: 13, 13, 13;
+  --ink-inv: 245, 245, 245;
+  --text: rgba(13, 13, 13, 1);
+  --dim: rgba(13, 13, 13, .78);
+  --faint: rgba(13, 13, 13, .64);
+  --ghost: rgba(13, 13, 13, .28);
+  --hover: rgba(0, 0, 0, .07);
+  --active: rgba(0, 0, 0, .12);
+  --border: rgba(0, 0, 0, .14);
+  --border-strong: rgba(0, 0, 0, .2);
+  --border-faint: rgba(0, 0, 0, .09);
+}
+
+/* Panels & dark overlays always stay light-inked over their own dark fill. */
+.panel, .app-card, .ink-light {
+  --ink: 242, 242, 242;
+  --ink-inv: 13, 13, 13;
+  --text: rgba(242, 242, 242, 1);
+  --dim: rgba(242, 242, 242, .72);
+  --faint: rgba(242, 242, 242, .56);
+  --ghost: rgba(242, 242, 242, .22);
+  --hover: rgba(255, 255, 255, .06);
+  --active: rgba(255, 255, 255, .10);
+  --border: rgba(255, 255, 255, .12);
+  --border-strong: rgba(255, 255, 255, .15);
+  --border-faint: rgba(255, 255, 255, .10);
+}
+
+/* Panels (widgets/buttons.rs panel / card / pill) */
+/* No outlines: panels stand out by their fill only (user wish, 2026-11-15). */
+.panel { background: var(--panel); border-radius: var(--radius); color: var(--text); }
+/* Named app-card so a component's own scoped .card does not pick it up. */
+.app-card { background: var(--card); border-radius: 8px; overflow: hidden; color: var(--text); }
+
+/* Scrollbars: thin, flat, arrow-less (widgets/scroll.rs) */
+.scroll { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+/* Include dialogs, text fields and custom scrollers without .scroll. */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .18) transparent; }
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+*::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .18); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, .32); }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-corner { background: transparent; }
+html.compact .scroll,
+html.compact * { scrollbar-width: none; -ms-overflow-style: none; }
+html.compact .scroll::-webkit-scrollbar,
+html.compact *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Toggle pop (widgets.rs toggle_button): crisp pop on click */
+@keyframes pop { 0% { transform: scale(.84); } 48% { transform: scale(1.1); } 100% { transform: scale(1); } }
+/* Transport press (widgets::press): noticeable shrink and spring back */
+@keyframes press { 0% { transform: scale(1); } 32% { transform: scale(.86); } 74% { transform: scale(1.02); } 100% { transform: scale(1); } }
+/* Directional nudge for skip / back / forward arrows */
+@keyframes nudge-left { 0% { transform: translateX(0) scale(1); } 34% { transform: translateX(-4.5px) scale(.9); } 76% { transform: translateX(1px) scale(1.02); } 100% { transform: translateX(0) scale(1); } }
+@keyframes nudge-right { 0% { transform: translateX(0) scale(1); } 34% { transform: translateX(4.5px) scale(.9); } 76% { transform: translateX(-1px) scale(1.02); } 100% { transform: translateX(0) scale(1); } }
+/* Long-press hold & bounce pop (compact long-press / tactile selection) */
+@keyframes lp-pop { 0% { transform: scale(.955); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+.lp-hold { transform: scale(.965) !important; transition: transform .18s var(--ease) !important; }
+.lp-pop { animation: lp-pop .32s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+/* Fade to the image's own opacity. Only add blur on engines that can
+   preserve the underlying filter throughout the reveal (lib/img-fade.ts). */
+img.img-in { animation: img-in .46s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes img-in { from { opacity: 0; } }
+@supports (animation-composition: add) {
+  img.img-in {
+    animation-name: img-in, img-soften;
+    animation-composition: replace, add;
+  }
+  @keyframes img-soften { from { filter: blur(8px); } to { filter: blur(0); } }
+}
+@keyframes rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Lists that appear (top songs, liked songs, cards): items rise in one after
+   another, like the Profile cards. `backwards` so hover/press transforms stay free. */
+.rise-list > * { animation: rise-in .36s var(--ease) backwards; }
+.rise-list > :nth-child(2) { animation-delay: 30ms; }
+.rise-list > :nth-child(3) { animation-delay: 60ms; }
+.rise-list > :nth-child(4) { animation-delay: 90ms; }
+.rise-list > :nth-child(5) { animation-delay: 120ms; }
+.rise-list > :nth-child(6) { animation-delay: 150ms; }
+.rise-list > :nth-child(7) { animation-delay: 180ms; }
+.rise-list > :nth-child(8) { animation-delay: 210ms; }
+.rise-list > :nth-child(n+9) { animation-delay: 240ms; }
+/* A page opened before (lib/revisit.ts): its items are there at once. */
+.revisit .rise-list > *,
+.revisit .sec > :first-child,
+.revisit .slot.intro,
+.revisit .tile,
+.revisit .card,
+.revisit .achip,
+.revisit .rcard { animation: none !important; }
+/* Performance mode: pictures still fade in, only without the blur. */
+img.img-in-flat { animation: img-in .3s ease-out both; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes ic-hop { 0% { transform: translateY(0) scale(1); } 25% { transform: translateY(1.2px) scale(1.04, .94); } 58% { transform: translateY(-4px) scale(.96, 1.06); } 82% { transform: translateY(.6px) scale(1.02, .98); } 100% { transform: none; } }
+@keyframes ic-wiggle { 0% { transform: rotate(0deg) scale(1); } 18% { transform: rotate(17deg) scale(1.08); } 38% { transform: rotate(-14deg) scale(1.06); } 58% { transform: rotate(9deg) scale(1.03); } 78% { transform: rotate(-4deg) scale(1.01); } 100% { transform: none; } }
+@keyframes ic-grow { 0% { transform: scale(1); } 35% { transform: scale(1.22); } 68% { transform: scale(.96); } 100% { transform: scale(1); } }
+@keyframes ic-swing { 0% { transform: rotate(0deg); } 18% { transform: rotate(20deg); } 40% { transform: rotate(-16deg); } 60% { transform: rotate(11deg); } 78% { transform: rotate(-6deg); } 90% { transform: rotate(2.5deg); } 100% { transform: rotate(0deg); } }
+@keyframes ic-sparkle { 0% { transform: scale(1) rotate(0deg); } 30% { transform: scale(1.26) rotate(-11deg); } 62% { transform: scale(.97) rotate(8deg); } 84% { transform: scale(1.06) rotate(-3deg); } 100% { transform: scale(1) rotate(0deg); } }
+@keyframes ic-shake { 0%, 100% { transform: translateX(0) rotate(0deg); } 18% { transform: translateX(-2.5px) rotate(-10deg); } 38% { transform: translateX(2.5px) rotate(10deg); } 58% { transform: translateX(-1.8px) rotate(-6deg); } 78% { transform: translateX(1.2px) rotate(3deg); } }
+
+/* Plugin look.icons_hover: multi-part animated icons where BOTH the base layer (.g)
+   and the accent/moving part (.g.hov) animate independently with physical choreography. */
+/* Let the browser promote icons when they animate. Keeping every masked
+   glyph on a separate layer also promotes the hidden controls on each card. */
+.ic .g:not(.out) {
+  transition:
+    transform .48s cubic-bezier(.22, 1, .36, 1),
+    background-color .28s ease-out,
+    filter .28s ease-out,
+    opacity .2s ease-out;
+}
+.ic .g.hov { pointer-events: none; }
+
+/* lid (Gift box): base box squashes to launch the lid, lid hinges open smoothly */
+.ic[data-icon-hover="lid"] .g:not(.hov):not(.out) { transform-origin: 50% 92%; }
+.ic[data-icon-hover="lid"] .g.hov { transform-origin: 18% 48%; }
+.ic[data-icon-hover="lid"][data-animating="true"] .g:not(.hov):not(.out) {
+  animation: ic-box-launch .58s cubic-bezier(.22, 1, .36, 1);
+}
+.ic[data-icon-hover="lid"][data-animating="true"] .g.hov {
+  animation: ic-lid-pop .62s cubic-bezier(.22, 1, .36, 1) forwards;
+  filter: drop-shadow(0 1px 4px rgba(255, 224, 140, .42));
+}
+@keyframes ic-box-launch {
+  0% { transform: scale(1, 1); }
+  20% { transform: scale(1.09, .88); }
+  52% { transform: scale(.96, 1.05); }
+  78% { transform: scale(1.02, .99); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes ic-lid-pop {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  18% { transform: translate(0, 1.1px) rotate(2deg) scaleY(.94); }
+  54% { transform: translate(2.1px, -5.2px) rotate(-25deg) scale(1.05); }
+  78% { transform: translate(1px, -3.1px) rotate(-14deg) scale(1); }
+  100% { transform: translate(1.4px, -3.8px) rotate(-17.5deg); }
+}
+
+/* glow (Christmas tree / bauble): base sways gently in breeze while star spins 72 deg & lights up gold */
+.ic[data-icon-hover="glow"] .g:not(.hov):not(.out) { transform-origin: 50% 92%; }
+.ic[data-icon-hover="glow"] .g.hov { transform-origin: 50% 22%; }
+.ic[data-icon-hover="glow"][data-animating="true"] .g:not(.hov):not(.out) {
+  animation: ic-tree-sway .75s cubic-bezier(.37, 0, .63, 1);
+}
+.ic[data-icon-hover="glow"][data-animating="true"] .g.hov {
+  background-color: #ffd86b;
+  animation: ic-star-pop .64s cubic-bezier(.22, 1, .36, 1) forwards;
+  filter: drop-shadow(0 0 4px #ffd86b) drop-shadow(0 0 11px rgba(255, 200, 74, .92));
+}
+@keyframes ic-tree-sway {
+  0%, 100% { transform: skewX(0deg); }
+  25% { transform: skewX(-4.5deg); }
+  58% { transform: skewX(3.2deg); }
+  82% { transform: skewX(-1.4deg); }
+}
+@keyframes ic-star-pop {
+  0% { transform: scale(1) rotate(0deg); }
+  20% { transform: scale(.86) rotate(-12deg); }
+  58% { transform: scale(1.36) rotate(82deg); }
+  82% { transform: scale(1.16) rotate(68deg); }
+  100% { transform: scale(1.22) rotate(72deg); }
+}
+
+/* ring (Jingle bell): bell body swings as a pendulum, golden clapper swings with realistic phase lag */
+.ic[data-icon-hover="ring"] .g:not(.hov):not(.out) { transform-origin: 50% 14%; }
+.ic[data-icon-hover="ring"] .g.hov { transform-origin: 50% 18%; }
+.ic[data-icon-hover="ring"][data-animating="true"] .g:not(.hov):not(.out) {
+  animation: ic-swing .92s cubic-bezier(.37, 0, .63, 1);
+}
+.ic[data-icon-hover="ring"][data-animating="true"] .g.hov {
+  background-color: #ffd86b;
+  filter: drop-shadow(0 0 5px rgba(255, 216, 107, .78));
+  animation: ic-clapper-swing .92s cubic-bezier(.37, 0, .63, 1) .06s;
+}
+@keyframes ic-clapper-swing {
+  0%, 100% { transform: rotate(0deg) translateX(0); }
+  20% { transform: rotate(24deg) translateX(-1.8px); }
+  44% { transform: rotate(-22deg) translateX(1.8px); }
+  66% { transform: rotate(14deg) translateX(-1px); }
+  84% { transform: rotate(-7deg) translateX(.5px); }
+}
+
+/* scan (Magnifying glass): lens scans left-right while inner winter sparkle counter-rotates & gleams */
+.ic[data-icon-hover="scan"] .g:not(.hov):not(.out) { transform-origin: 65% 65%; }
+.ic[data-icon-hover="scan"] .g.hov { transform-origin: 44% 44%; }
+.ic[data-icon-hover="scan"][data-animating="true"] .g:not(.hov):not(.out) {
+  animation: ic-glass-scan .78s cubic-bezier(.37, 0, .63, 1);
+}
+.ic[data-icon-hover="scan"][data-animating="true"] .g.hov {
+  background-color: #cdeaff;
+  filter: drop-shadow(0 0 5px rgba(185, 228, 255, .85));
+  animation: ic-lens-sparkle .78s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes ic-glass-scan {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  28% { transform: translate(-1.8px, -1.2px) rotate(-10deg); }
+  64% { transform: translate(1.8px, -1.5px) rotate(11deg); }
+}
+@keyframes ic-lens-sparkle {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  28% { transform: translate(-1.2px, -1px) rotate(-45deg) scale(1.22); }
+  64% { transform: translate(1.2px, -1.2px) rotate(90deg) scale(1.28); }
+  100% { transform: translate(0, 0) rotate(90deg) scale(1); }
+}
+
+
+/* gears (Snowflake gear): outer ring turns +60 deg while inner star counter-rotates -90 deg & glows */
+.ic[data-icon-hover="gears"] .g:not(.hov):not(.out) { transform-origin: 50% 50%; }
+.ic[data-icon-hover="gears"] .g.hov { transform-origin: 50% 50%; }
+:is(button, a, [role="button"]):hover .ic[data-icon-hover="gears"] .g:not(.hov):not(.out) {
+  transform: rotate(60deg);
+}
+:is(button, a, [role="button"]):hover .ic[data-icon-hover="gears"] .g.hov {
+  background-color: #d8eeff;
+  filter: drop-shadow(0 0 5px rgba(200, 232, 255, .8));
+  transform: rotate(-90deg) scale(1.18);
+}
+
+/* One-shot icon_hover motions finish cleanly via data-animating */
+.ic[data-icon-hover="hop"][data-animating="true"] { animation: ic-hop .4s ease-out; }
+.ic[data-icon-hover="wiggle"][data-animating="true"] { animation: ic-wiggle .62s ease-out; }
+.ic[data-icon-hover="grow"][data-animating="true"] { animation: ic-grow .36s ease-out; }
+.ic[data-icon-hover="swing"][data-animating="true"] { transform-origin: 50% 15%; animation: ic-swing .9s cubic-bezier(.37, 0, .63, 1); }
+.ic[data-icon-hover="sparkle"][data-animating="true"] { animation: ic-sparkle .58s ease-out; }
+.ic[data-icon-hover="shake"][data-animating="true"] { animation: ic-shake .5s ease-in-out; }
+
+/* Snow-dust particles shaken off a snow-capped input field on typing (skin.ts pulseSkinType). */
+.skin-snow-puff {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #d8ecff 65%, rgba(190, 224, 255, 0) 100%);
+  box-shadow: 0 0 4px rgba(220, 242, 255, .65);
+  animation: skin-snow-fall var(--sd, 700ms) cubic-bezier(.22, .65, .36, 1) forwards;
+}
+@keyframes skin-snow-fall {
+  0% { opacity: .95; transform: translate(0, 0) scale(1); }
+  22% { opacity: .95; transform: translate(calc(var(--sx) * .3), var(--sl, -6px)) scale(1.1); }
+  100% { opacity: 0; transform: translate(var(--sx, 10px), var(--sy, 28px)) scale(.35); }
+}
+
+/* Continuous / stateful icon_hover motions outside sidebar items (sidebar handles its own .ico hover). */
+:is(button, a, [role="button"]):not([data-part="sidebar"] *):hover [data-icon-hover="spin"] { animation: spin 1.4s linear infinite; }
+:is(button, a, [role="button"]):not([data-part="sidebar"] *):hover [data-icon-hover="turn"] { transform: rotate(90deg); transition: transform .5s cubic-bezier(.33, 1, .68, 1); }
+
+@property --glyph-scroll-motion { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+/* Before the app has picked (first paint): the device setting, unless "Normal" was picked. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.full-motion) *, :root:not(.full-motion) *::before, :root:not(.full-motion) *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+
+/* Performance mode (Settings > Appearance): blur behind panels costs the GPU
+   a full extra pass per frame; solid fills look nearly the same. */
+html.perf *, html.perf *::before, html.perf *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.perf .bg.blurred, html.perf .root.dim { filter: brightness(.55) !important; }
+/* Keep the user's own background blur (Settings > Appearance) when a dialog dims it. */
+html.perf .bg.has-blur.blurred { filter: blur(var(--bg-blur, 0px)) brightness(.55) !important; }

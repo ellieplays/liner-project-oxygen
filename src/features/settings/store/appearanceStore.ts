@@ -1,10 +1,13 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { debouncedStorage } from "@/shared/utils/storage";
+import { useAccentStore } from "./accentStore";
 import {
   DEFAULT_APPEARANCE_VALUES,
+  GLYPH_THEME_ACCENT,
   clampNumber,
   normalizeAppearanceValues,
+  normalizeCustomBackground,
   normalizeHexColor,
   sanitizeCustomCss,
   sanitizeFontName,
@@ -29,7 +32,9 @@ export type {
 export {
   APPEARANCE_PRESETS,
   COLOR_FIELDS,
+  CUSTOM_BACKGROUND_MAX_LENGTH,
   FONT_OPTIONS,
+  GLYPH_THEME_ACCENT,
   HOME_SECTION_IDS,
   type AppearancePreset,
   type HomeSectionId,
@@ -63,9 +68,20 @@ interface AppearanceState extends AppearanceValues {
   setLyricsAlign: (align: AppearanceValues["lyricsAlign"]) => void;
   setLyricsGlow: (value: number) => void;
   setLyricsFog: (top: number, bottom: number) => void;
+  setCustomBackground: (dataUrl: string) => void;
+  setCustomBackgroundBlur: (value: number) => void;
+  setGlyphEnabled: (enabled: boolean) => void;
+  setLinerOldUi: (enabled: boolean) => void;
   applyValues: (values: AppearanceValues, presetId: string | null) => void;
   resetAll: () => void;
 }
+
+/**
+ * Accent from before the Glyph mode was switched on, so turning it off
+ * restores it. Session-only: after a restart with the mode still on
+ * there is nothing to restore to.
+ */
+let glyphSnapshotAccent: string | null = null;
 
 const freshDefaults = (): AppearanceValues => ({
   ...DEFAULT_APPEARANCE_VALUES,
@@ -177,6 +193,42 @@ export const useAppearanceStore = create<AppearanceState>()(
           lyricsFogTop: Math.round(clampNumber(top, 0, 40, 22)),
           lyricsFogBottom: Math.round(clampNumber(bottom, 0, 40, 26)),
         }),
+      setCustomBackground: (dataUrl) =>
+        set({
+          presetId: null,
+          customBackground: normalizeCustomBackground(dataUrl),
+        }),
+      setCustomBackgroundBlur: (value) =>
+        set({
+          presetId: null,
+          customBackgroundBlur: Math.round(clampNumber(value, 0, 100, 32)),
+        }),
+      setGlyphEnabled: (enabled) => {
+        if (enabled) {
+          // the real glyph-ui replaces the shell and themes itself;
+          // only mirror its accent for the window chrome, remembering
+          // the user's accent to put back on the way out
+          glyphSnapshotAccent = useAccentStore.getState().accent;
+          set({ glyphEnabled: true, linerOldUi: false });
+          useAccentStore.getState().setAccent(GLYPH_THEME_ACCENT);
+        } else {
+          const accent = glyphSnapshotAccent;
+          glyphSnapshotAccent = null;
+          set({ glyphEnabled: false });
+          if (accent) useAccentStore.getState().setAccent(accent);
+        }
+      },
+      setLinerOldUi: (enabled) => {
+        if (enabled) {
+          // Old UI replaces the Glyph mode outright.
+          const accent = glyphSnapshotAccent;
+          glyphSnapshotAccent = null;
+          set({ linerOldUi: true, glyphEnabled: false });
+          if (accent) useAccentStore.getState().setAccent(accent);
+        } else {
+          set({ linerOldUi: false });
+        }
+      },
       applyValues: (values, presetId) =>
         set({ ...normalizeAppearanceValues(values), presetId }),
       resetAll: () => set({ ...freshDefaults(), presetId: "default" }),
@@ -212,6 +264,10 @@ export const useAppearanceStore = create<AppearanceState>()(
         lyricsGlow: state.lyricsGlow,
         lyricsFogTop: state.lyricsFogTop,
         lyricsFogBottom: state.lyricsFogBottom,
+        customBackground: state.customBackground,
+        customBackgroundBlur: state.customBackgroundBlur,
+        glyphEnabled: state.glyphEnabled,
+        linerOldUi: state.linerOldUi,
       }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as { presetId?: unknown };

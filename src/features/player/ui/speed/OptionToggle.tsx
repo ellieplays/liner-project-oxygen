@@ -6,7 +6,6 @@ export interface OptionToggleProps {
   hint: string;
   checked: boolean;
   ariaLabel: string;
-  disabled?: boolean;
   onChange: (checked: boolean) => void;
 }
 
@@ -15,13 +14,10 @@ export function OptionToggle({
   hint,
   checked,
   ariaLabel,
-  disabled = false,
   onChange,
 }: OptionToggleProps) {
   return (
-    <div
-      className={`flex items-center justify-between gap-[12px] ${disabled ? "opacity-50" : ""}`}
-    >
+    <div className="flex items-center justify-between gap-[12px]">
       <div className="flex min-w-0 flex-col gap-[2px]">
         <span className="flex items-center gap-[6px] text-body font-[500] text-text-primary">
           {title}
@@ -34,7 +30,6 @@ export function OptionToggle({
         checked={checked}
         onChange={onChange}
         ariaLabel={ariaLabel}
-        disabled={disabled}
       />
     </div>
   );

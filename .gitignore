@@ -51,10 +51,10 @@ signer/
 /resources/liner-core/liner-core.exe
 
 # agent rules
+AGENTS.md
 GEMINI.md
 .agents/
 .agent/
-.claude/
 
 brag-output/
 scratch/
@@ -62,3 +62,17 @@ scratch/
 # native add-on build output
 /native/*/build/
 /native-build.log
+
+# profile lab figma renders
+/src/features/profile/dev/design/
+
+# vendored guest UIs (sources only; builds land in public/ via scripts)
+vendor/**/node_modules/
+vendor/**/dist/
+vendor/**/.svelte-kit/
+public/glyph/
+public/old/
+
+# local installer experiments (superseded by the standard NSIS installer)
+/installer/
+/.installer-stage/

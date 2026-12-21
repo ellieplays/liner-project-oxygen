@@ -3,10 +3,8 @@ import { LinerBadges } from "@/entities/badge";
 import { useTranslation } from "@/languages";
 import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
-import { openShare } from "@/features/share/store/shareStore";
 import { requestOpenProfile } from "@/shared/utils/openProfile";
-import { VisitorFriendsModal, useFriendsStore } from "@/features/friends";
-import { useNotificationsStore } from "@/features/notifications";
+import { VisitorFriendsModal } from "@/features/friends";
 import type { ApiProfileFriendship } from "@/shared/contracts";
 import { layoutFromView, moduleFromApi } from "../api/profileModules";
 import type {
@@ -105,8 +103,8 @@ export default function SharedProfileModal({
   );
   const [friendCount, setFriendCount] = useState(0);
   const [friendsOpen, setFriendsOpen] = useState(false);
-  const state = useRef({ view, friendship, friendCount });
-  state.current = { view, friendship, friendCount };
+  const state = useRef({ friendship, friendCount });
+  state.current = { friendship, friendCount };
 
   useEffect(() => {
     setFriendship(view?.friendship ?? null);
@@ -131,11 +129,6 @@ export default function SharedProfileModal({
             setFriendCount((count) => count + 1);
           }
         }
-        const actorId = before.view?.user.id;
-        if (actorId) {
-          void useNotificationsStore.getState().closeForActor(actorId);
-        }
-        void useFriendsStore.getState().load();
       } catch {
         setFriendship(before.friendship);
         setFriendCount(before.friendCount);
@@ -189,25 +182,6 @@ export default function SharedProfileModal({
   }, [view, friendship, change]);
 
   const profile = useMemo(() => (view ? cardFromView(view) : null), [view]);
-
-  const shareUsername = view?.user.username;
-  const shareName = view?.user.displayName;
-  const shareProfile = useMemo(
-    () =>
-      shareUsername && navigator.clipboard
-        ? () =>
-            openShare(
-              {
-                kind: "profile",
-                itemId: shareUsername,
-                title: shareName || shareUsername,
-                subtitle: `@${shareUsername}`,
-              },
-              latest.current.t("profile.share_failed"),
-            )
-        : undefined,
-    [shareUsername, shareName],
-  );
   const isOpen = Boolean(username);
   const isLoading = isOpen && (!view || !profile || loadedFor !== username);
 
@@ -231,7 +205,6 @@ export default function SharedProfileModal({
               }
         }
         friendship={isLoading ? undefined : controls}
-        onShare={isLoading ? undefined : shareProfile}
         onOpenFriends={isLoading ? undefined : () => setFriendsOpen(true)}
       />
       {view && profile && !isLoading ? (

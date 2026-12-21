@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { api } from "@/shared/api";
-import { isPersonalYoutubeSystemPlaylist } from "@/shared/youtube";
 import {
   notifyLibraryChanged,
   evictPlaylistFromCache,
@@ -54,13 +53,6 @@ export function useAddPlaylistTracks() {
   );
 }
 
-export function useAddPlaylistTrackList() {
-  return useMutation(
-    ({ playlistId, trackIds }: { playlistId: string; trackIds: string[] }) =>
-      api.addPlaylistTracks(playlistId, trackIds),
-  );
-}
-
 export function useRemovePlaylistTracks() {
   return useMutation(
     ({ playlistId, itemId }: { playlistId: string; itemId: string }) =>
@@ -105,14 +97,11 @@ export type SaveExternalItemInput = SavedItemInput;
 
 export function useSaveExternalItem() {
   return useMutation(async (input: SaveExternalItemInput) => {
-    if (input.type !== "artist" && isPersonalYoutubeSystemPlaylist(input.id)) {
-      throw new Error("Personal YouTube system playlists cannot be saved.");
-    }
     rememberSavedItem(input);
     try {
       return input.type === "artist"
-        ? await api.saveCollection("artists", input.id)
-        : await api.saveCollection(`${input.type}s`, input.id);
+        ? await api.saveCollection("artists", input.id, input.snapshot)
+        : await api.saveCollection(`${input.type}s`, input.id, input.snapshot);
     } catch (error) {
       reloadSavedItems(input.type);
       throw error;

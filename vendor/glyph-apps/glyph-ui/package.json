@@ -1,0 +1,32 @@
+{
+  "name": "glyph-ui",
+  "private": true,
+  "version": "0.20.5",
+  "type": "module",
+  "description": "Glyph's user interface (Svelte), shown by the Tauri shell.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "dev:web": "vite --mode web",
+    "build:web": "vite build --mode web",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json && vitest run src/lib/__tests__/i18n.test.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "hash-wasm": "^4.13.0",
+    "modern-screenshot": "^4.7.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tauri-apps/cli": "^2.13.0",
+    "@tsconfig/svelte": "^5.0.4",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.8",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

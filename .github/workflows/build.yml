@@ -1,0 +1,147 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+      - "[0-9]+.[0-9]+.[0-9]+*"
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Windows (.exe installer)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build vendored Glyph UI
+        run: pnpm glyph:build
+
+      - name: Build vendored old UI
+        run: pnpm old:build
+
+      - name: Build Windows installer (NSIS, .exe)
+        run: pnpm exec tsc -b && pnpm exec vite build && pnpm exec electron-builder --win nsis --publish never
+        env:
+          VITE_API_URL: https://api.tryliner.fun
+          VITE_COVERS_PROXY_URL: https://covers.tryliner.fun
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: release/*.exe
+          if-no-files-found: error
+
+  build-macos:
+    name: macOS (universal .pkg)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build vendored Glyph UI
+        run: pnpm glyph:build
+
+      - name: Build vendored old UI
+        run: pnpm old:build
+
+      - name: Build macOS universal package (.pkg)
+        run: pnpm exec tsc -b && pnpm exec vite build && pnpm exec electron-builder --mac pkg --universal --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          VITE_API_URL: https://api.tryliner.fun
+          VITE_COVERS_PROXY_URL: https://covers.tryliner.fun
+
+      - name: Upload macOS package
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-pkg
+          path: release/*.pkg
+          if-no-files-found: error
+
+  build-linux:
+    name: Linux (.deb, .rpm, .AppImage)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install packaging tools (rpmbuild, FUSE)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm libfuse2t64 || sudo apt-get install -y rpm libfuse2
+
+      - name: Build vendored Glyph UI
+        run: pnpm glyph:build
+
+      - name: Build vendored old UI
+        run: pnpm old:build
+
+      - name: Build Linux packages (deb, rpm, AppImage)
+        run: pnpm exec tsc -b && pnpm exec vite build && pnpm exec electron-builder --linux deb rpm AppImage --publish never '-c.rpm.artifactName=liner_${version}_${arch}.${ext}'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          VITE_API_URL: https://api.tryliner.fun
+          VITE_COVERS_PROXY_URL: https://covers.tryliner.fun
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-packages
+          path: |
+            release/*.deb
+            release/*.rpm
+            release/*.AppImage
+          if-no-files-found: error

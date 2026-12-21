@@ -32,7 +32,6 @@ export interface ToastOptions {
   action?: ToastAction;
   button?: ToastAction;
   icon?: React.ReactNode | "checkmark" | "loader" | "info" | "error";
-  onClick?: () => void;
   onDismiss?: () => void;
   inSettings?: boolean;
 }
@@ -46,7 +45,6 @@ interface Toast {
   action?: ToastAction;
   button?: ToastAction;
   icon?: React.ReactNode | "checkmark" | "loader" | "info" | "error";
-  onClick?: () => void;
   onDismiss?: () => void;
   inSettings?: boolean;
 }
@@ -502,7 +500,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           action: options?.action ?? options?.button,
           button: options?.button ?? options?.action,
           icon: options?.icon,
-          onClick: options?.onClick,
           onDismiss: options?.onDismiss,
           inSettings,
         };
@@ -513,8 +510,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             prev.description === item.description &&
             prev.variant === item.variant &&
             prev.duration === item.duration &&
-            prev.action?.label === item.action?.label &&
-            Boolean(prev.onClick) === Boolean(item.onClick)
+            prev.action?.label === item.action?.label
           ) {
             return current;
           }
@@ -722,7 +718,6 @@ function NotificationCard({
   onDismiss: () => void;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const didDragRef = useRef(false);
   // shared by the deck animation and the swipe, so a swipe can stop the drag's spring-back
   const y = useMotionValue(0);
 
@@ -759,23 +754,6 @@ function NotificationCard({
   const opacity = index === 0 ? 1 : index === 1 ? 0.95 : 0.75;
   const zIndex = 30 - index * 10;
   const resolvedAction = item.action ?? item.button;
-  const actorContent = (
-    <>
-      <span
-        className="flex shrink-0 items-center justify-center text-text-tertiary"
-        style={{ color: getNotificationIconColor(item.variant, item.icon) }}
-      >
-        {renderNotificationIcon(item.variant, item.icon)}
-      </span>
-      <span
-        className={`block min-w-0 ${
-          item.description ? "max-w-[220px]" : "max-w-[380px]"
-        } shrink-0 truncate text-text-primary text-body font-[600] leading-tight`}
-      >
-        {item.message}
-      </span>
-    </>
-  );
 
   return (
     <motion.div
@@ -807,14 +785,10 @@ function NotificationCard({
       dragConstraints={{ top: 0, bottom: 0 }}
       dragElastic={{ top: 0.85, bottom: 0.08 }}
       onDragStart={() => {
-        didDragRef.current = true;
         onDeckHover?.(true);
       }}
       onDragEnd={(_, info) => {
         onDeckHover?.(false);
-        setTimeout(() => {
-          didDragRef.current = false;
-        }, 0);
         if (
           info.offset.y < SWIPE_DISMISS_OFFSET_Y ||
           info.velocity.y < SWIPE_DISMISS_VELOCITY_Y
@@ -828,13 +802,11 @@ function NotificationCard({
       onMouseEnter={() => onDeckHover?.(true)}
       onMouseLeave={() => onDeckHover?.(false)}
       data-no-window-drag
-      className={`relative flex items-center gap-[8px] rounded-item bg-bg-elevated ${
-        item.onClick ? "pl-[5px]" : "pl-[12px]"
-      } ${resolvedAction ? "pr-[5px]" : "pr-[12px]"} py-[5px] min-h-[38px] box-border ${
+      className={`relative flex items-center gap-[8px] rounded-item bg-bg-elevated pl-[12px] ${
+        resolvedAction ? "pr-[5px]" : "pr-[12px]"
+      } py-[5px] min-h-[38px] box-border ${
         index === 0
-          ? `pointer-events-auto ${
-              item.onClick ? "cursor-default" : "cursor-grab"
-            } active:cursor-grabbing`
+          ? "pointer-events-auto cursor-grab active:cursor-grabbing"
           : "pointer-events-none select-none"
       }`}
       style={{
@@ -850,36 +822,35 @@ function NotificationCard({
           index > 0 && activeCardHeight ? `${activeCardHeight}px` : undefined,
       }}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-[6px]">
-        {item.onClick ? (
-          <button
-            type="button"
-            onClick={() => {
-              if (didDragRef.current) return;
-              item.onClick?.();
-            }}
-            className="flex h-[28px] min-w-0 shrink items-center gap-[8px] rounded-lg pl-[6px] pr-[10px] border-0 bg-transparent text-left cursor-pointer transition-all hover:bg-border-alpha-14 active:scale-[0.96]"
+      <span
+        className="flex shrink-0 items-center justify-center text-text-tertiary"
+        style={{ color: getNotificationIconColor(item.variant, item.icon) }}
+      >
+        {renderNotificationIcon(item.variant, item.icon)}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col justify-center overflow-hidden">
+        <div className="flex min-w-0 items-center gap-[6px]">
+          <span
+            className={`block min-w-0 ${
+              item.description ? "max-w-[220px]" : "max-w-[380px]"
+            } shrink-0 truncate text-text-primary text-body font-[600] leading-tight`}
           >
-            {actorContent}
-          </button>
-        ) : (
-          <div className="flex min-w-0 shrink items-center gap-[8px]">
-            {actorContent}
-          </div>
-        )}
-        {item.description && (
-          <>
-            <span
-              aria-hidden
-              className="shrink-0 text-text-tertiary text-[12.5px] leading-tight translate-y-[1px]"
-            >
-              ·
-            </span>
-            <span className="block min-w-0 max-w-[260px] truncate text-text-tertiary text-[12.5px] leading-tight translate-y-[1px]">
-              {item.description}
-            </span>
-          </>
-        )}
+            {item.message}
+          </span>
+          {item.description && (
+            <>
+              <span
+                aria-hidden
+                className="shrink-0 text-text-tertiary text-[12.5px] leading-tight translate-y-[1px]"
+              >
+                ·
+              </span>
+              <span className="block min-w-0 max-w-[260px] truncate text-text-tertiary text-[12.5px] leading-tight translate-y-[1px]">
+                {item.description}
+              </span>
+            </>
+          )}
+        </div>
       </div>
       {resolvedAction && (
         <button

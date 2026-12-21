@@ -464,7 +464,7 @@ export default function SettingsModal() {
       />
 
       {/* the sidebar sits on the black canvas, the page in its own card beside it */}
-      <div className="relative my-[8px] mr-[8px] flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] rounded-l-[8px] bg-bg-surface dark:bg-bg-elevated">
+      <div className="relative my-[8px] mr-[8px] flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl rounded-l-[8px] bg-bg-surface dark:bg-bg-elevated">
         <DialogHeader
           className="shrink-0 px-[20px] pt-[20px] pb-[16px]"
           title={tabLabels[activeTab]}

@@ -241,9 +241,7 @@ export class KawarpEngine {
       depth: false,
       stencil: false,
       preserveDrawingBuffer: true,
-      // a blurred backdrop at half resolution is light work; asking for the
-      // high-performance gpu can wake the discrete card on hybrid laptops
-      powerPreference: "default",
+      powerPreference: "high-performance",
     });
     if (!gl) throw new Error("WebGL not supported");
     this.gl = gl;

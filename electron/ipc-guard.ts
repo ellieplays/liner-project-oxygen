@@ -5,29 +5,10 @@ import {
   type IpcMainInvokeEvent,
   type WebContents,
 } from "electron";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-/** the built renderer the app loads; main sets APP_ROOT before any window opens */
-function defaultAppDir(): string | undefined {
-  const root = process.env.APP_ROOT;
-  return root ? path.join(root, "dist") : undefined;
-}
-
-function comparable(p: string): string {
-  const resolved = path.resolve(p);
-  return process.platform === "win32" ? resolved.toLowerCase() : resolved;
-}
-
-/**
- * True for the app's own pages: the dev server origin in development, else a file inside the
- * built renderer folder. Any other file:// page (a downloaded .html, a file in the temp folder)
- * is not the app and gets no trusted ipc.
- */
 export function isAppUrl(
   url: string | undefined,
   devServerUrl = process.env.VITE_DEV_SERVER_URL,
-  appDir = defaultAppDir(),
 ): boolean {
   if (!url) return false;
   let target: URL;
@@ -36,22 +17,12 @@ export function isAppUrl(
   } catch {
     return false;
   }
-  if (devServerUrl) {
-    try {
-      return target.origin === new URL(devServerUrl).origin;
-    } catch {
-      return false;
-    }
-  }
-  if (target.protocol !== "file:" || !appDir) return false;
-  let file: string;
+  if (!devServerUrl) return target.protocol === "file:";
   try {
-    file = comparable(fileURLToPath(target));
+    return target.origin === new URL(devServerUrl).origin;
   } catch {
     return false;
   }
-  const dir = comparable(appDir);
-  return file.startsWith(dir + path.sep);
 }
 
 export function isTrustedSender(
@@ -60,29 +31,27 @@ export function isTrustedSender(
   return isAppUrl(event.senderFrame?.url);
 }
 
-// The argument types a handler declares are what the app's own renderer sends; ipc itself
-// carries untyped values, so handlers that matter still check what they get.
-export function handleTrusted<Args extends unknown[]>(
+export function handleTrusted(
   channel: string,
-  handler: (event: IpcMainInvokeEvent, ...args: Args) => unknown,
+  handler: (event: IpcMainInvokeEvent, ...args: any[]) => unknown,
 ): void {
-  ipcMain.handle(channel, (event, ...args: unknown[]) => {
+  ipcMain.handle(channel, (event, ...args) => {
     if (!isTrustedSender(event))
       throw new Error(`untrusted sender for ${channel}`);
-    return handler(event, ...(args as Args));
+    return handler(event, ...args);
   });
 }
 
-export function onTrusted<Args extends unknown[]>(
+export function onTrusted(
   channel: string,
-  listener: (event: IpcMainEvent, ...args: Args) => void,
+  listener: (event: IpcMainEvent, ...args: any[]) => void,
 ): void {
-  ipcMain.on(channel, (event, ...args: unknown[]) => {
+  ipcMain.on(channel, (event, ...args) => {
     if (!isTrustedSender(event)) {
       event.returnValue = null;
       return;
     }
-    listener(event, ...(args as Args));
+    listener(event, ...args);
   });
 }
 

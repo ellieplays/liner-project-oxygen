@@ -1,4 +1,4 @@
-import type { ArtistSnapshot, CollectionSnapshot } from "./api.generated";
+import type { ApiBody } from "./api.generated";
 
 export type {
   ArtistSnapshot,
@@ -9,18 +9,10 @@ export type {
   SavedCollections,
 } from "./api.generated";
 
-type CoverInput = {
-  url: string;
-  width?: number | null;
-  height?: number | null;
-};
+/** What the library keeps of a saved album or catalog playlist. */
+export type CollectionSnapshotInput =
+  ApiBody<"PUT /v1/me/saved/albums/:albumId">["snapshot"];
 
-/** Local UI snapshot shape for a saved album or catalog playlist before server sync. */
-export type CollectionSnapshotInput = Omit<CollectionSnapshot, "cover"> & {
-  cover?: CoverInput;
-};
-
-/** Local UI snapshot shape for a saved artist before server sync. */
-export type ArtistSnapshotInput = Omit<ArtistSnapshot, "cover"> & {
-  cover?: CoverInput;
-};
+/** What the library keeps of a saved artist. */
+export type ArtistSnapshotInput =
+  ApiBody<"PUT /v1/me/saved/artists/:artistId">["snapshot"];

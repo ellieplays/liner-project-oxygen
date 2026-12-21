@@ -61,7 +61,6 @@ export function SidebarNavItems({
               >
                 <button
                   type="button"
-                  data-search-trigger
                   aria-pressed={searchOpen}
                   onClick={onSearchToggle}
                   className={cn(

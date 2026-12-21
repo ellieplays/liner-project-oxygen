@@ -4,8 +4,12 @@ import {
   type SetActivity,
 } from "@xhayper/discord-rpc";
 import { handleTrusted, onTrusted } from "./ipc-guard.js";
+import { IS_STAGING } from "./channel.js";
 
-const SHARE_BASE_URL = "https://liner.wtf";
+const SHARE_BASE_URL =
+  IS_STAGING || process.env.VITE_API_URL?.includes("staging.tryliner.fun")
+    ? "https://staging.tryliner.fun/link"
+    : "https://link.tryliner.fun";
 
 const ARRPC_USERNAME = "arrpc";
 
@@ -21,15 +25,7 @@ export interface DiscordRpcSettings {
   showPaused: boolean;
   showButton: boolean;
   showDownloadButton: boolean;
-  showProfileLink: boolean;
-  showIdle: boolean;
 }
-
-type BooleanSetting = {
-  [K in keyof DiscordRpcSettings]: DiscordRpcSettings[K] extends boolean
-    ? K
-    : never;
-}[keyof DiscordRpcSettings];
 
 export interface DiscordRpcTrackInfo {
   id: string;
@@ -47,7 +43,6 @@ export interface DiscordRpcStatePayload {
   positionMs: number;
   durationMs: number;
   artistImageUrl?: string;
-  profileUsername?: string;
 }
 
 export const LINER_DISCORD_APPLICATION_ID = "1561339119617974362";
@@ -67,8 +62,6 @@ const DEFAULT_SETTINGS: DiscordRpcSettings = {
   showPaused: true,
   showButton: true,
   showDownloadButton: true,
-  showProfileLink: false,
-  showIdle: true,
 };
 
 const RECONNECT_INTERVAL_MS = 15_000;
@@ -83,13 +76,6 @@ export function toDiscordImageUrl(url: string | undefined): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-const PROFILE_USERNAME_RE = /^[a-z0-9_]{3,32}$/;
-
-export function toProfileUrl(username: string | undefined): string | undefined {
-  if (!username || !PROFILE_USERNAME_RE.test(username)) return undefined;
-  return `${SHARE_BASE_URL}/u/${username}`;
 }
 
 function sanitizeText(
@@ -246,7 +232,7 @@ export class DiscordRpcManager {
 
     const validatedPatch: Partial<DiscordRpcSettings> = {};
 
-    const booleanFields: BooleanSetting[] = [
+    const booleanFields: (keyof DiscordRpcSettings)[] = [
       "enabled",
       "showArtwork",
       "showArtistSmallImage",
@@ -254,12 +240,11 @@ export class DiscordRpcManager {
       "showPaused",
       "showButton",
       "showDownloadButton",
-      "showProfileLink",
-      "showIdle",
     ];
     for (const key of booleanFields) {
-      const value = patch[key];
-      if (typeof value === "boolean") validatedPatch[key] = value;
+      if (typeof patch[key] === "boolean") {
+        (validatedPatch as any)[key] = patch[key];
+      }
     }
 
     const validStatusTypes: DiscordStatusDisplayType[] = [
@@ -334,7 +319,7 @@ export class DiscordRpcManager {
       payload.status === "idle" ||
       payload.status === "error"
     ) {
-      await this.showIdleOrClear(payload);
+      this.clearActivity();
       return;
     }
 
@@ -342,7 +327,7 @@ export class DiscordRpcManager {
     const isPaused = payload.status === "paused";
 
     if (isPaused && !this.settings.showPaused) {
-      await this.showIdleOrClear(payload);
+      this.clearActivity();
       return;
     }
 
@@ -431,33 +416,18 @@ export class DiscordRpcManager {
       // Small artwork (Artist photo badge)
       const artistImage = toDiscordImageUrl(payload.artistImageUrl);
       if (this.settings.showArtistSmallImage && artistImage) {
-        const artistLabel = sanitizeText(track.artist) || "Artist";
-        if (activity.largeImageKey) {
-          activity.smallImageKey = artistImage;
-          activity.smallImageText = artistLabel;
-        } else {
-          activity.largeImageKey = artistImage;
-        }
+        activity.smallImageKey = artistImage;
+        activity.smallImageText = sanitizeText(track.artist) || "Artist";
       }
 
       // Action buttons linking to song or tryliner.fun (Discord allows up to 2 buttons)
       const buttons: Array<{ label: string; url: string }> = [];
 
       if (this.settings.showButton && track.id) {
-        const trackUrl = `${SHARE_BASE_URL}/t/${encodeURIComponent(track.id)}`;
-        activity.detailsUrl = trackUrl;
-        if (track.artistId) {
-          activity.stateUrl = `${SHARE_BASE_URL}/a/${encodeURIComponent(track.artistId)}`;
-        }
-        buttons.push({ label: "Listen on Liner", url: trackUrl });
-      }
-
-      const profileUrl = this.settings.showProfileLink
-        ? toProfileUrl(payload.profileUsername)
-        : undefined;
-
-      if (profileUrl) {
-        buttons.push({ label: "My Liner profile", url: profileUrl });
+        buttons.push({
+          label: "Listen on Liner",
+          url: `${SHARE_BASE_URL}/track?id=${encodeURIComponent(track.id)}`,
+        });
       }
 
       if (this.settings.showDownloadButton) {
@@ -468,40 +438,12 @@ export class DiscordRpcManager {
       }
 
       if (buttons.length > 0) {
-        activity.buttons = buttons.slice(0, 2);
+        activity.buttons = buttons;
       }
 
       await this.client.user.setActivity(activity);
     } catch {
       // Activity update dropped or rate-limited; gracefully ignored
-    }
-  }
-
-  private async showIdleOrClear(
-    payload: DiscordRpcStatePayload | null,
-  ): Promise<void> {
-    const profileUrl = toProfileUrl(payload?.profileUsername);
-    if (!this.settings.showIdle || !profileUrl || !this.client?.user) {
-      this.clearActivity();
-      return;
-    }
-    const buttons: Array<{ label: string; url: string }> = [];
-    if (this.settings.showProfileLink) {
-      buttons.push({ label: "My Liner profile", url: profileUrl });
-    }
-    if (this.settings.showDownloadButton) {
-      buttons.push({ label: "Download Liner", url: "https://tryliner.fun" });
-    }
-    try {
-      await this.client.user.setActivity({
-        name: "Liner",
-        type: 0,
-        details: "Not listening right now",
-        detailsUrl: profileUrl,
-        ...(buttons.length > 0 ? { buttons: buttons.slice(0, 2) } : {}),
-      });
-    } catch {
-      return;
     }
   }
 

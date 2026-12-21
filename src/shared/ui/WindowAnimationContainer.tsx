@@ -26,8 +26,24 @@ export const useWindowAnimationStore = create<WindowAnimationStore>(
       }
 
       set({ phase: "closing" });
+      // The close IPC is trusted-sender gated; if it is rejected (no
+      // preload bridge, untrusted frame), restore instead of stranding
+      // the window faded out to a permanent blank. On success the
+      // window is gone before this runs.
+      let closed = false;
       setTimeout(() => {
-        void window.linerElectron?.close?.();
+        void window.linerElectron
+          ?.close?.()
+          .then(() => {
+            closed = true;
+          })
+          .catch(() => {
+            if (!closed) set({ phase: "idle" });
+          });
+        // Fallback restore if the promise never settles in time.
+        window.setTimeout(() => {
+          if (!closed && get().phase === "closing") set({ phase: "idle" });
+        }, 900);
       }, 120);
     },
   }),

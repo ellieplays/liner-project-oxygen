@@ -11,6 +11,7 @@ export interface PageCoverBackdropProps {
   dim?: number;
 }
 
+const FILL_DARKEN = 0.38;
 const FADE_MS = 380;
 const HIDDEN_LAYER_ID = -1;
 
@@ -140,6 +141,7 @@ function PageCoverBackdropComponent({
   layersRef.current = layers;
   const loadedIdsRef = useRef(loadedIds);
   loadedIdsRef.current = loadedIds;
+  const opacity = isDark ? 0.6 : 0.45;
 
   // a new cover pushes a layer on top; at most two layers live at once
   useEffect(() => {
@@ -313,7 +315,7 @@ function PageCoverBackdropComponent({
   return (
     <div
       ref={containerRef}
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[14px] select-none"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-2xl select-none"
       aria-hidden="true"
     >
       <div

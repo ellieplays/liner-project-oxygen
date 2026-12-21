@@ -33,6 +33,7 @@ import {
   ApiError,
   type ApiRadioTrack,
   type LyricsCandidate,
+  type LyricsSyncLevel,
   type PlaybackContext,
   type RecordPlaybackEventRequest,
   type WaveOptions,
@@ -46,25 +47,23 @@ import {
   parseRawLyrics,
   useLyricsStore,
   lyricsCache,
+  isLyricsCandidate,
   shouldCacheLyricsCandidate,
+  isProvisionalLyricsCandidate,
   compareLyricsCandidates,
   isBetterLyricsCandidate,
-  readHeldLyrics,
-  storeLyrics,
-  needsServerCheck,
-  conditionalEtag,
-  markLyricsChecked,
+  lyricsTtlMs,
   type CachedLyricsItem,
-  type LyricsProviderOption,
 } from "@/features/lyrics";
 import { preloadCoverArt } from "@/features/covers";
 import { preloadArtistAvatars } from "@/features/artist/lib/artistAvatar";
-import { linerDb } from "@/shared/storage";
+import { linerDb, type CachedLyricsRecord } from "@/shared/storage";
 import { debouncedStorage } from "@/shared/utils/storage";
 import { showToast } from "@/shared/ui";
 import { createTranslatorSync, getStoredLocale } from "@/languages";
 import type { Track } from "@/shared/types";
 import { isLocalTrackId } from "@/shared/media/local";
+import { readSavedLyrics } from "@/shared/media/saved";
 import { STREAMS_REFUSED_MESSAGE } from "@/shared/youtube";
 import {
   noteYoutubeTrouble,
@@ -165,8 +164,7 @@ function radioSourceLabel(source: RadioSource): string {
     : `${source.toUpperCase()} radio (fallback)`;
 }
 
-// reports each listen to the api (POST playback events): it feeds the user's history and stats
-class PlaybackHistoryRecorder {
+class PlaybackTelemetryTracker {
   private activeTrackId: string | null = null;
   private activeTrack: Track | null = null;
   private playbackSessionId: string = "";
@@ -334,7 +332,7 @@ class PlaybackHistoryRecorder {
         }
         log(
           "yellow",
-          "history",
+          "telemetry",
           `playback event report failed: ${err instanceof Error ? err.message : String(err)}`,
         );
       },
@@ -392,7 +390,7 @@ class PlayerEngine {
   private masterPlaylist: Track[] = [];
   private originalUpcomingQueue: Track[] = [];
   private playlistSource: PlaylistSource | null = null;
-  private history = new PlaybackHistoryRecorder();
+  private telemetry = new PlaybackTelemetryTracker();
   private radioAppendTimeout: ReturnType<typeof setTimeout> | null = null;
   // single in-flight similar-tracks request, so a refill and an end-of-queue wait share it
   private radioFetchInFlight: Promise<void> | null = null;
@@ -408,20 +406,19 @@ class PlayerEngine {
     if (playerRuntime) {
       playerRuntime.onEnded = () => {
         const isRepeatOne = usePlayerStore.getState().repeat === "one";
-        this.history.onTrackCompleted(isRepeatOne);
+        this.telemetry.onTrackCompleted(isRepeatOne);
       };
       playerRuntime.onError = (info) => this.handlePlaybackError(info);
     }
 
     if (typeof window !== "undefined") {
-      // a hot reload builds a new engine: drop the old one's store subscription first
-      const g = window as Window & { __playerEngineUnsub?: () => void };
+      const g = window as any;
       if (g.__playerEngineUnsub) {
         g.__playerEngineUnsub();
       }
 
       window.addEventListener("beforeunload", () => {
-        this.history.flushCurrentTrack();
+        this.telemetry.flushCurrentTrack();
       });
 
       let prevTrackId: string | null =
@@ -435,26 +432,29 @@ class PlayerEngine {
           newTrack = true;
           this.lastPreloadKey = null;
           if (state.currentTrack) {
-            this.history.startTrack(state.currentTrack, state.playbackContext);
+            this.telemetry.startTrack(
+              state.currentTrack,
+              state.playbackContext,
+            );
           } else {
-            this.history.flushCurrentTrack();
+            this.telemetry.flushCurrentTrack();
           }
           void this.fetchLyricsForTrack(state.currentTrack);
           this.preloadNextTrack(state);
         }
 
         if (state.status === "playing") {
-          this.history.onTick(true);
+          this.telemetry.onTick(true);
         } else {
-          this.history.onTick(false);
+          this.telemetry.onTick(false);
         }
 
         if (state.status !== prevStatus || newTrack) {
           if (state.status === "playing") {
-            this.history.onPlaying();
+            this.telemetry.onPlaying();
             this.consecutiveAutoSkips = 0;
           } else if (state.status === "paused" || state.status === "idle") {
-            this.history.onPausedOrStopped();
+            this.telemetry.onPausedOrStopped();
           }
           prevStatus = state.status;
           void this.syncDiscordPresence(state, newTrack);
@@ -1045,14 +1045,6 @@ class PlayerEngine {
     usePlayerStore.getState().setEqGains(gains);
   }
 
-  public setTrackSpeedPitchSaved(saved: boolean): void {
-    usePlayerStore.getState().setTrackSpeedPitchSaved(saved);
-  }
-
-  public setTrackEqSaved(saved: boolean): void {
-    usePlayerStore.getState().setTrackEqSaved(saved);
-  }
-
   // saves the current curve under a name; same name overwrites, the list is capped
   public saveEqPreset(name: string): void {
     const store = usePlayerStore.getState();
@@ -1123,7 +1115,7 @@ class PlayerEngine {
     );
 
     if (nextMs < currentMs - 3000) {
-      this.history.recordSeekBackward();
+      this.telemetry.recordSeekBackward();
     }
 
     store.setPosition(nextMs);
@@ -1206,7 +1198,7 @@ class PlayerEngine {
   }
 
   public async stopAndClear(): Promise<void> {
-    const reported = this.history.flushCurrentTrack();
+    const reported = this.telemetry.flushCurrentTrack();
     if (this.radioAppendTimeout) {
       clearTimeout(this.radioAppendTimeout);
       this.radioAppendTimeout = null;
@@ -1714,11 +1706,21 @@ class PlayerEngine {
 
     const prefetchPromise = (async () => {
       try {
-        const held = await readHeldLyrics(trackId);
-        if (held && !needsServerCheck(held, Date.now())) return;
+        const existing = await linerDb.getLyrics(trackId);
+        if (existing) {
+          const lastChecked = existing.lastCheckedAt || 0;
+          if (Date.now() - lastChecked < lyricsTtlMs(existing.syncLevel)) {
+            return;
+          }
+        }
 
         let bestCandidate: LyricsCandidate | null = null;
-        const providers: LyricsProviderOption[] = [];
+        const providers: {
+          provider: string;
+          syncLevel: LyricsSyncLevel;
+          quality: number;
+          candidate: LyricsCandidate;
+        }[] = [];
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 8000);
         let etag: string | undefined;
@@ -1726,16 +1728,19 @@ class PlayerEngine {
           trackId,
           controller.signal,
           hint,
-          held ? conditionalEtag(held) : undefined,
+          existing?.etag,
         )) {
           if (event.type === "validator") {
             etag = event.etag;
           } else if (event.type === "unchanged") {
             clearTimeout(timeout);
-            void markLyricsChecked(trackId);
+            void linerDb.updateLyricsChecked(trackId);
             return;
           } else if (event.type === "provider" && event.status === "found") {
             const candidate = event.candidate;
+            if (shouldCacheLyricsCandidate(candidate)) {
+              lyricsCache.setProvider(trackId, candidate);
+            }
             providers.push({
               provider: candidate.provider,
               syncLevel: candidate.syncLevel,
@@ -1756,7 +1761,20 @@ class PlayerEngine {
         clearTimeout(timeout);
 
         if (bestCandidate && shouldCacheLyricsCandidate(bestCandidate)) {
-          void storeLyrics(trackId, bestCandidate, providers, etag);
+          lyricsCache.set(trackId, bestCandidate, providers);
+          void linerDb.putLyrics({
+            trackId,
+            syncLevel: bestCandidate.syncLevel,
+            quality: bestCandidate.quality.total,
+            activeProvider: bestCandidate.provider,
+            availableProviders: providers,
+            rawLyrics: bestCandidate.lyrics.content,
+            rawFormat: bestCandidate.lyrics.format,
+            candidate: bestCandidate,
+            ...(etag ? { etag } : {}),
+            lastCheckedAt: Date.now(),
+            updatedAt: Date.now(),
+          });
         }
       } catch {
       } finally {
@@ -1808,13 +1826,6 @@ class PlayerEngine {
     });
   }
 
-  refreshLyricsOf(trackIds: ReadonlySet<string> | null): void {
-    const track = usePlayerStore.getState().currentTrack;
-    if (!track || (trackIds && !trackIds.has(track.id))) return;
-    this.currentLyricsTrackId = null;
-    void this.fetchLyricsForTrack(track);
-  }
-
   private async fetchLyricsForTrack(track: Track | null): Promise<void> {
     const lyricsStore = useLyricsStore.getState();
 
@@ -1846,22 +1857,75 @@ class PlayerEngine {
     const controller = new AbortController();
     this.lyricsAbort = controller;
     let bestCandidate: LyricsCandidate | null = null;
-    const held = await readHeldLyrics(trackId);
-    if (token !== this.lyricsLoadToken || controller.signal.aborted) return;
 
-    if (held) {
-      bestCandidate = held.candidate;
-      this.showLyricsCandidate(
-        trackId,
-        held.candidate,
-        held.availableProviders,
+    const memoryCached = lyricsCache.get(trackId);
+    let cached: CachedLyricsItem | CachedLyricsRecord | null =
+      memoryCached || null;
+    if (!cached) {
+      try {
+        cached = await linerDb.getLyrics(trackId);
+      } catch {
+        cached = null;
+      }
+    }
+    if (!cached) {
+      const saved = await readSavedLyrics(trackId, isLyricsCandidate);
+      if (saved) {
+        cached = { trackId, candidate: saved, timestamp: Date.now() };
+        lyricsCache.set(trackId, saved, [
+          {
+            provider: saved.provider,
+            syncLevel: saved.syncLevel,
+            quality: saved.quality.total,
+            candidate: saved,
+          },
+        ]);
+      }
+    }
+
+    if (cached && cached.candidate) {
+      bestCandidate = cached.candidate;
+      const parsed = parseRawLyrics(
+        cached.candidate.lyrics.content,
+        cached.candidate.lyrics.format,
       );
+      lyricsStore.setLyricsState({
+        lyricsLoading: false,
+        lyricsError: null,
+        rawLyrics: cached.candidate.lyrics.content,
+        rawFormat: cached.candidate.lyrics.format,
+        braccatoLyrics: parsed.braccatoLyrics,
+        syncedLines: parsed.syncedLines,
+        plainLyrics: parsed.plainLyrics,
+        lyricsQuality: cached.candidate.quality.total,
+        currentLyricsTrackId: trackId,
+        activeProvider: cached.candidate.provider,
+        availableProviders: cached.availableProviders || [
+          {
+            provider: cached.candidate.provider,
+            syncLevel: cached.candidate.syncLevel,
+            quality: cached.candidate.quality.total,
+            candidate: cached.candidate,
+          },
+        ],
+      });
+
+      const lastChecked =
+        (cached as any).lastCheckedAt || (cached as any).timestamp || 0;
       log(
         "cyan",
         "lyrics",
-        `held ${held.origin} copy for "${track.title}" (checked ${Math.round((Date.now() - held.lastCheckedAt) / 1000)}s ago)`,
+        `cache hit for "${track.title}" (age: ${Math.round((Date.now() - lastChecked) / 1000)}s)`,
       );
-      if (!needsServerCheck(held, Date.now())) return;
+      const isStale =
+        Date.now() - lastChecked >= lyricsTtlMs(cached.candidate.syncLevel);
+      const needsRefresh =
+        isStale || isProvisionalLyricsCandidate(cached.candidate);
+      if (!needsRefresh || (cached as any).userLocked) {
+        return;
+      }
+
+      void linerDb.updateLyricsChecked(trackId);
     } else {
       lyricsStore.setLyricsState({
         lyricsLoading: true,
@@ -1882,13 +1946,26 @@ class PlayerEngine {
       try {
         await this.inFlightLyricsPrefetches.get(trackId);
         if (token !== this.lyricsLoadToken || controller.signal.aborted) return;
-        const fresh = await readHeldLyrics(trackId);
-        if (fresh && !needsServerCheck(fresh, Date.now())) {
-          this.showLyricsCandidate(
-            trackId,
-            fresh.candidate,
-            fresh.availableProviders,
+        const freshCached =
+          lyricsCache.get(trackId) || (await linerDb.getLyrics(trackId));
+        if (freshCached && freshCached.candidate) {
+          const parsed = parseRawLyrics(
+            freshCached.candidate.lyrics.content,
+            freshCached.candidate.lyrics.format,
           );
+          lyricsStore.setLyricsState({
+            lyricsLoading: false,
+            lyricsError: null,
+            rawLyrics: freshCached.candidate.lyrics.content,
+            rawFormat: freshCached.candidate.lyrics.format,
+            braccatoLyrics: parsed.braccatoLyrics,
+            syncedLines: parsed.syncedLines,
+            plainLyrics: parsed.plainLyrics,
+            lyricsQuality: freshCached.candidate.quality.total,
+            currentLyricsTrackId: trackId,
+            activeProvider: freshCached.candidate.provider,
+            availableProviders: freshCached.availableProviders || [],
+          });
           return;
         }
       } catch {}
@@ -1897,9 +1974,11 @@ class PlayerEngine {
     log("cyan", "lyrics", `fetching for "${track.title}"`);
 
     try {
-      const heldEtag = held ? conditionalEtag(held) : undefined;
+      // a text we already show is asked about with its ETag: 304 keeps it, anything else replaces it
+      const heldEtag = cached
+        ? (await linerDb.getLyrics(trackId))?.etag
+        : undefined;
       let etag: string | undefined;
-      let replacesHeld = Boolean(held);
       for await (const event of api.streamLyrics(
         trackId,
         controller.signal,
@@ -1912,7 +1991,6 @@ class PlayerEngine {
           etag = event.etag;
         } else if (event.type === "unchanged") {
           log("cyan", "lyrics", "unchanged on the server, keeping the cache");
-          void markLyricsChecked(trackId);
           break;
         } else if (event.type === "provider" && event.status === "found") {
           const candidate = event.candidate;
@@ -1923,20 +2001,14 @@ class PlayerEngine {
             quality: candidate.quality.total,
             candidate,
           };
-          const replacing =
-            replacesHeld && shouldCacheLyricsCandidate(candidate);
-          const updatedProviders = replacing
-            ? [option]
-            : [
-                ...currentStore.availableProviders.filter(
-                  (p) => p.provider !== candidate.provider,
-                ),
-                option,
-              ].sort((a, b) =>
-                compareLyricsCandidates(a.candidate, b.candidate),
-              );
+          const updatedProviders = [
+            ...currentStore.availableProviders.filter(
+              (p) => p.provider !== candidate.provider,
+            ),
+            option,
+          ].sort((a, b) => compareLyricsCandidates(a.candidate, b.candidate));
 
-          if (replacing) lyricsCache.delete(trackId);
+          // cache provider individually if it satisfies provider rules
           if (shouldCacheLyricsCandidate(candidate)) {
             lyricsCache.setProvider(trackId, candidate);
           }
@@ -1944,11 +2016,9 @@ class PlayerEngine {
           if (
             shouldCacheLyricsCandidate(candidate) &&
             (!bestCandidate ||
-              replacing ||
               isBetterLyricsCandidate(candidate, bestCandidate))
           ) {
             bestCandidate = candidate;
-            if (replacing) replacesHeld = false;
 
             const parsed = parseRawLyrics(
               candidate.lyrics.content,
@@ -1967,7 +2037,22 @@ class PlayerEngine {
               plainLyrics: parsed.plainLyrics,
               lyricsQuality: candidate.quality.total,
             });
-            void storeLyrics(trackId, candidate, updatedProviders, etag);
+            if (shouldCacheLyricsCandidate(candidate)) {
+              lyricsCache.set(trackId, candidate, updatedProviders);
+              void linerDb.putLyrics({
+                trackId,
+                syncLevel: candidate.syncLevel,
+                quality: candidate.quality.total,
+                activeProvider: candidate.provider,
+                availableProviders: updatedProviders,
+                rawLyrics: candidate.lyrics.content,
+                rawFormat: candidate.lyrics.format,
+                candidate,
+                ...(etag ? { etag } : {}),
+                lastCheckedAt: Date.now(),
+                updatedAt: Date.now(),
+              });
+            }
             log(
               "green",
               "lyrics",
@@ -1991,12 +2076,22 @@ class PlayerEngine {
           );
         } else if (event.type === "done") {
           if (bestCandidate && shouldCacheLyricsCandidate(bestCandidate)) {
-            void storeLyrics(
+            const currentProviders =
+              useLyricsStore.getState().availableProviders;
+            lyricsCache.set(trackId, bestCandidate, currentProviders);
+            void linerDb.putLyrics({
               trackId,
-              bestCandidate,
-              useLyricsStore.getState().availableProviders,
-              etag,
-            );
+              syncLevel: bestCandidate.syncLevel,
+              quality: bestCandidate.quality.total,
+              activeProvider: bestCandidate.provider,
+              availableProviders: currentProviders,
+              rawLyrics: bestCandidate.lyrics.content,
+              rawFormat: bestCandidate.lyrics.format,
+              candidate: bestCandidate,
+              ...(etag ? { etag } : {}),
+              lastCheckedAt: Date.now(),
+              updatedAt: Date.now(),
+            });
           }
           if (!bestCandidate && event.instrumental) {
             useLyricsStore.getState().setLyricsState({ instrumental: true });
@@ -2020,7 +2115,7 @@ class PlayerEngine {
         "lyrics",
         `stream failed: ${error instanceof Error ? error.message : String(error)}`,
       );
-      if (!held) {
+      if (!cached) {
         useLyricsStore.getState().setLyricsState({
           lyricsError: "Failed to load lyrics.",
         });

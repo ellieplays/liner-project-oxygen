@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { debouncedStorage } from "@/shared/utils/storage";
-import { isHexColor } from "@/shared/lib/hsvColor";
 import { DARK_INK, deepTone } from "../lib/accentTone";
 
 export const ACCENT_COLORS = [
@@ -15,32 +14,18 @@ export const ACCENT_COLORS = [
   "#8D76FF",
 ] as const;
 
+/** Any #rrggbb hex: the presets above or a custom color from the picker. */
 export type AccentColor = string;
 
-export const MONO_ACCENT = "mono";
-export const LEGACY_ACCENT = "#DCF4CA";
-export const DEFAULT_ACCENT: AccentColor = MONO_ACCENT;
-
-export function isPresetAccent(value: string): boolean {
-  return (ACCENT_COLORS as readonly string[]).includes(value);
-}
-
-export function isCustomAccent(value: string): boolean {
-  return isHexColor(value) && !isPresetAccent(value);
-}
+export const DEFAULT_ACCENT: AccentColor = "#DCF4CA";
 
 function isAccentColor(value: unknown): value is AccentColor {
-  return value === MONO_ACCENT || isHexColor(value);
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim());
 }
 
 export function accentTones(accent: AccentColor, dark: boolean) {
-  if (accent === MONO_ACCENT) {
-    return dark
-      ? { fill: "#ffffff", text: "#ffffff", ink: "#0a0a0a" }
-      : { fill: "#111111", text: "#111111", ink: "#ffffff" };
-  }
   if (dark) return { fill: accent, text: accent, ink: DARK_INK };
-  if (accent === LEGACY_ACCENT) {
+  if (accent === DEFAULT_ACCENT) {
     return { fill: "#c4e8a8", text: "#86b864", ink: DARK_INK };
   }
   const { color, ink } = deepTone(accent);
@@ -56,8 +41,7 @@ export const useAccentStore = create<AccentState>()(
   persist(
     (set) => ({
       accent: DEFAULT_ACCENT,
-      setAccent: (accent) =>
-        set({ accent: isAccentColor(accent) ? accent : DEFAULT_ACCENT }),
+      setAccent: (accent) => set({ accent }),
     }),
     {
       name: "liner_accent_v1",

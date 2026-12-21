@@ -18,6 +18,10 @@ import {
 const request: InnertubeRequest = (endpoint, body, options) =>
   postInnertube(endpoint as InnertubeEndpoint, body, options);
 
+/**
+ * The app's YouTube Music catalog (@liner/ytmusic) on its InnerTube transport; the signed-in
+ * account's own playlists are read through its tv session.
+ */
 export const innertubeCatalog = createYouTubeMusic({
   request,
   accountPlaylist: async (playlistId, signal) =>
@@ -26,6 +30,7 @@ export const innertubeCatalog = createYouTubeMusic({
       : null,
 });
 
+/** One InnerTube search page, for matching an imported track. */
 export function searchRaw(
   query: string,
   filter?: InnertubeSearchFilter,
@@ -34,6 +39,7 @@ export function searchRaw(
   return searchRawWith(request, query, filter, signal);
 }
 
+/** A search as the app shows it. */
 export function searchCatalog(
   query: string,
   type: SearchType = "all",

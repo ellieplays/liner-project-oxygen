@@ -9,7 +9,6 @@ import { api, ApiError } from "@/shared/api";
 import { showToast } from "@/shared/ui";
 
 import { buildShareUrl } from "@/shared/utils/share";
-import { useShareStore } from "@/features/share/store/shareStore";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -59,7 +58,6 @@ describe("usePlaylistVisibility", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    useShareStore.setState({ open: false, item: null });
     Object.assign(navigator, { clipboard: { writeText } });
     container = document.createElement("div");
     root = createRoot(container);
@@ -70,13 +68,11 @@ describe("usePlaylistVisibility", () => {
     act(() => root.unmount());
   });
 
-  it("copies the link of a public playlist and opens the share modal", async () => {
+  it("copies the link of a public playlist", () => {
     hook.sharePlaylist(ID, true, "Mine");
-    await flush();
     expect(writeText).toHaveBeenCalledWith(LINK);
-    expect(useShareStore.getState()).toMatchObject({
-      open: true,
-      item: { kind: "playlist", itemId: ID, title: "Mine" },
+    expect(showToast).toHaveBeenCalledWith("common.link_copied", "checkmark", {
+      description: "Mine",
     });
   });
 
@@ -93,10 +89,10 @@ describe("usePlaylistVisibility", () => {
     await flush();
     expect(api.setPlaylistVisibility).toHaveBeenCalledWith(ID, true);
     expect(writeText).toHaveBeenCalledWith(LINK);
-    expect(useShareStore.getState().open).toBe(true);
+    // only the link toast, the change itself is quiet here
     expect(
       (showToast as any).mock.calls.map((call: unknown[]) => call[0]),
-    ).toEqual(["playlist.share_private"]);
+    ).toEqual(["playlist.share_private", "common.link_copied"]);
   });
 
   it("shows the change at once and keeps what the server answers", async () => {

@@ -40,6 +40,7 @@ const IDLE_TILE_CLASS =
 function StyleChip({
   selected,
   title,
+  hint,
   meta,
   onSelect,
 }: {
@@ -54,6 +55,7 @@ function StyleChip({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
+      title={hint ? `${title} · ${hint}` : title}
       className={cn(
         "inline-flex max-w-full items-center rounded-full border-0 py-[7px] pl-[14px] pr-[14px] text-label font-[500] transition-[background-color,color,transform] duration-200 ease-out cursor-pointer active:scale-[0.96]",
         selected ? SELECTED_TILE_CLASS : IDLE_TILE_CLASS,

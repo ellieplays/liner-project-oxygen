@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import SongCard from "./SongCard";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
-import { runTrackDoubleClick } from "../engine/doubleClickTrack";
+import { playerEngine } from "../engine/playerEngine";
 import { usePlayerStore } from "../store/playerStore";
 import { useToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
@@ -50,8 +50,6 @@ export interface SongCardWithMenuProps {
    * (no play, no menu)
    */
   unavailable?: boolean;
-  /** why it is `unavailable`: "Premium only" for "premium", else "Not out yet" */
-  unavailableReason?: "premium";
   showSource?: boolean;
 }
 
@@ -88,7 +86,6 @@ function SongCardWithMenu({
   onRemoveFromQueue,
   onRemoveFromDevice,
   unavailable,
-  unavailableReason,
   showSource,
 }: SongCardWithMenuProps) {
   const resolvedDurationMs = useMemo(() => {
@@ -134,20 +131,21 @@ function SongCardWithMenu({
 
   const handleDoubleClick = useCallback(() => {
     if (!id) return;
-    runTrackDoubleClick(
-      trackDoubleClickBehavior,
-      {
+    if (trackDoubleClickBehavior === "queue") {
+      playerEngine.addToQueue({
         id,
         title,
         artists,
         coverUrl,
         durationMs: resolvedDurationMs,
         playCount: 0,
-      },
-      onPlay,
-      toast,
-      t,
-    );
+      });
+      toast(t("common.added_to_queue"), "checkmark", {
+        description: artists ? `${title} — ${artists}` : title,
+      });
+    } else if (onPlay) {
+      onPlay();
+    }
   }, [
     trackDoubleClickBehavior,
     id,
@@ -190,11 +188,7 @@ function SongCardWithMenu({
           artistsClickable={false}
           coverUrl={coverUrl}
           className={cn(className, "pointer-events-none opacity-40")}
-          duration={
-            unavailableReason === "premium"
-              ? t("player.premium_only")
-              : t("player.not_out_yet")
-          }
+          duration={t("player.not_out_yet")}
           releaseDate={releaseDate}
           subtitle={subtitle}
           explicit={explicit}

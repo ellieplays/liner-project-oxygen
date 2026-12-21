@@ -1,0 +1,131 @@
+# Glyph configuration. Copy to:
+#   Linux:   ~/.config/glyph/config.toml
+#   macOS:   ~/Library/Application Support/glyph/config.toml
+#   Windows: %APPDATA%\glyph\config.toml
+#
+# Every key is optional. Environment variables override the file:
+#   GLYPH_SERVER_URL, GLYPH_YOUTUBE_KEY, GLYPH_JAMENDO_CLIENT_ID,
+#   GLYPH_SOUNDCLOUD_CLIENT_ID, GLYPH_SPOTIFY_CLIENT_ID,
+#   GLYPH_SPOTIFY_CLIENT_SECRET, GLYPH_LASTFM_KEY, GLYPH_DISCORD_CLIENT_ID
+# Keys set through env vars are never written back to this file.
+# Providers without a key are skipped (Audius, Internet Archive, Deezer,
+# MusicBrainz and LRCLIB need no key).
+
+# glyph-server instance used for metadata (search cache, shared keys).
+# Empty uses the public Glyph server. Set "off" to query providers directly.
+server_url = ""
+
+# Service domain for links and update checks (only set here, not in Settings).
+# "" = glyph.my. The app opens glyph.my/x, glyph.my/issues, glyph.my/docs/...,
+# glyph.my/download and reads updates from glyph.my/updates/music; the site
+# there decides where each one leads. Separate from server_url.
+service_domain = ""
+
+# UI language: "" = system language, or "en" | "de" | "ru".
+language = ""
+
+[keys]
+# YouTube Data API v3 (Google Cloud console). search.list costs 100 of 10 000 units/day.
+# youtube = "AIza..."
+# Jamendo: https://devportal.jamendo.com
+# jamendo_client_id = ""
+# SoundCloud: registered app's client id (https://soundcloud.com/you/apps)
+# soundcloud_client_id = ""
+# Spotify: https://developer.spotify.com/dashboard (metadata + public playlist import only)
+# spotify_client_id = ""
+# spotify_client_secret = ""
+# Last.fm: https://www.last.fm/api/account/create (radio, loved tracks import)
+# lastfm = ""
+
+[providers]
+# Search directly from this device instead of through the Glyph server.
+# Uses enabled providers and your own keys where required. Device-specific.
+local_search = false
+# Providers to use (remove entries to disable them).
+# Default: pure-audio sources + metadata/lyrics providers. To enable youtube/soundcloud
+# as fallback (plays the official embed inside the app), add "youtube" / "soundcloud"
+# here (and set their keys above).
+enabled = ["audius", "jamendo", "archive", "spotify", "deezer", "musicbrainz", "lastfm", "lrclib"]
+# Order in which full-playback sources are preferred by the resolver.
+priority = ["audius", "jamendo", "soundcloud", "youtube"]
+# Cap on YouTube search.list calls per day (each = 100 quota units).
+youtube_daily_searches = 90
+
+# "server" uses the companion through the API; "local" uses this computer.
+youtube_mode = "server"
+# Require YouTube for playback/download resolution, with no other source/preview.
+youtube_only = false
+
+[visuals]
+# Glow / ASCII intensity, 0.0 .. 1.0
+intensity = 0.8
+# Draw covers as ASCII art
+ascii_covers = false
+# Background shape: "" = a new one per song, or "strahl" | "band" |
+# "sonnenaufgang" | "horizont" always.
+# glow_shape = ""
+
+[updates]
+# GitHub repository (owner/repo) that publishes releases.
+repo = "glyphmusic/apps"
+check_on_start = true
+# Download + install automatically (always SHA-256 verified). Restart is asked first.
+auto_install = false
+# "stable" or "prerelease"
+channel = "stable"
+
+[audio]
+# Shared maximum across all download batches (1..10); configured only here.
+download_parallelism = 5
+# Slow: 1; unknown/standard: up to 3; fast: configured maximum.
+download_adaptive = true
+# Equalizer extras (only while the equalizer is on): bass shelf around 90 Hz
+# (-12..12 dB) and headroom taken off before the equalizer (0..12 dB).
+# eq_bass_db = 0.0
+# eq_headroom_db = 0.0
+
+[storage]
+# Folder for downloads; leave out for Glyph's data folder. Device-specific.
+# download_dir = "D:/Music/Glyph"
+
+# Player bar, Now Playing and shortcuts on this device (never synced).
+[ui]
+# Mouse wheel over the seek bar: seconds per notch (0 = off).
+wheel_seek_s = 5
+# Mouse wheel over the volume: percent per notch (0 = off).
+wheel_volume_pct = 5
+# Lyrics next to the cover in Now Playing.
+np_lyrics = true
+# Download button in Now Playing.
+np_download = true
+# "Show in folder" button after a download.
+reveal_downloads = true
+# Text size factor, 0.9 .. 1.3.
+text_scale = 1.0
+
+# Changed shortcuts (Settings > About > Shortcuts); "" = no key. Names: play,
+# seek_back, seek_forward, prev, next, volume_up, volume_down, mute, like,
+# shuffle, repeat, download, loop_start, loop_end, loop_clear, search, lyrics,
+# zen, queue, settings, quit.
+# [ui.keys]
+# zen = "f11"
+
+# Music folders for Library > Local files (read in place, never uploaded).
+# [local]
+# folders = ["D:/Music"]
+
+[integrations]
+# Show the song playing in Glyph in your Discord profile (Rich Presence).
+# Off by default; also switchable in Settings > Integrations.
+discord_presence = false
+# Discord application ID from the Developer Portal (https://discord.com/developers/applications).
+# Empty = the ID built into this build, when it ships one.
+# discord_client_id = ""
+# On desktop: relay songs played on another signed-in Glyph device (e.g. your phone) to Discord when desktop is idle.
+# discord_relay = true
+# On desktop: "local" (locally installed Discord desktop app via IPC) or "direct" (Discord Gateway with a Discord token).
+# discord_desktop_mode = "local"
+# On mobile / web: "relay" (through Glyph Desktop) or "direct" (Discord Gateway with a Discord token).
+# discord_mobile_mode = "relay"
+# Opt-in (at your own risk): sync the Discord token end-to-end encrypted in your Glyph account.
+# discord_sync_token = false

@@ -5,17 +5,7 @@ import { act } from "react";
 import LoginPage from "./LoginPage";
 
 const mockNavigate = vi.fn();
-const mockShowToast = vi.hoisted(() => vi.fn());
 const mockLogin = vi.fn();
-
-// form errors are shown as a toast, not inline
-vi.mock("@/shared/ui", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/shared/ui")>()),
-  showToast: mockShowToast,
-}));
-
-const lastToast = (): string | undefined =>
-  mockShowToast.mock.calls.at(-1)?.[0] as string | undefined;
 const mockRegister = vi.fn();
 const mockRequestResetLink = vi.fn();
 
@@ -216,7 +206,9 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       );
     });
 
-    expect(lastToast()).toContain("Enter a valid email address");
+    expect(container.querySelector("#auth-form-error")?.textContent).toContain(
+      "Enter a valid email address",
+    );
     expect(mockLogin).not.toHaveBeenCalled();
   });
 
@@ -262,7 +254,9 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       );
     });
 
-    expect(lastToast()).toContain("Enter a valid email address");
+    expect(container.querySelector("#auth-form-error")?.textContent).toContain(
+      "Enter a valid email address",
+    );
     expect(container.textContent).toContain("Join Liner");
 
     // Enter valid email and mismatched passwords
@@ -295,7 +289,9 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       );
     });
 
-    expect(lastToast()).toContain("Passwords do not match");
+    expect(container.querySelector("#auth-form-error")?.textContent).toContain(
+      "Passwords do not match",
+    );
     expect(container.textContent).toContain("Join Liner");
 
     // Fix confirm password and submit Step 1
@@ -579,7 +575,9 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       await typeEmail("nope");
       await submitForm();
 
-      expect(lastToast()).toContain("Enter a valid email address");
+      expect(
+        container.querySelector("#auth-form-error")?.textContent,
+      ).toContain("Enter a valid email address");
       expect(mockRequestResetLink).not.toHaveBeenCalled();
     });
 
@@ -627,7 +625,9 @@ describe("LoginPage Multi-Step Registration Flow", () => {
       await typeEmail("alice@example.com");
       await submitForm();
 
-      expect(lastToast()).toBe("Too many requests. Wait a bit and try again.");
+      expect(container.querySelector("#auth-form-error")?.textContent).toBe(
+        "Too many requests. Wait a bit and try again.",
+      );
       expect(button("Send link")).toBeDefined();
     });
 

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import {
-  LEGACY_ACCENT,
+  DEFAULT_ACCENT,
   accentTones,
   useAccentStore,
 } from "../store/accentStore";
@@ -12,7 +12,7 @@ export function useAccentSync() {
 
   useEffect(() => {
     const style = document.documentElement.style;
-    if (accent === LEGACY_ACCENT) {
+    if (accent === DEFAULT_ACCENT) {
       style.removeProperty("--accent-brand");
       style.removeProperty("--accent-brand-text");
       style.removeProperty("--btn-primary-text");

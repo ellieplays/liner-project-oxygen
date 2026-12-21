@@ -1,5 +1,12 @@
+import { useRef, useState } from "react";
 import { useTranslation } from "@/languages";
-import { MenuSelect, Slider, TextInput, ToggleSwitch } from "@/shared/ui";
+import {
+  MenuSelect,
+  Slider,
+  TextInput,
+  ToggleSwitch,
+  showToast,
+} from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
 import {
   SegmentedControl,
@@ -11,6 +18,7 @@ import { ColorField } from "./ColorField";
 import {
   APPEARANCE_PRESETS,
   COLOR_FIELDS,
+  CUSTOM_BACKGROUND_MAX_LENGTH,
   FONT_OPTIONS,
   useAppearanceStore,
   type AppearancePreset,
@@ -767,6 +775,173 @@ function CustomCssSection({ searchQuery }: { searchQuery?: string }) {
   );
 }
 
+function LinerOldUiSection({ searchQuery }: { searchQuery?: string }) {
+  const { t } = useTranslation();
+  const linerOldUi = useAppearanceStore((state) => state.linerOldUi);
+  const setLinerOldUi = useAppearanceStore((state) => state.setLinerOldUi);
+
+  return (
+    <SettingSection label={t("settings.studio.liner_old_ui.title")}>
+      <SettingRow
+        title={t("settings.studio.liner_old_ui.title")}
+        description={t("settings.studio.liner_old_ui.description")}
+        titleKey="settings.studio.liner_old_ui.title"
+        descKey="settings.studio.liner_old_ui.description"
+        searchQuery={searchQuery}
+        control={<ToggleSwitch checked={linerOldUi} onChange={setLinerOldUi} />}
+      />
+    </SettingSection>
+  );
+}
+
+function GlyphSection({ searchQuery }: { searchQuery?: string }) {
+  const { t } = useTranslation();
+  const glyphEnabled = useAppearanceStore((state) => state.glyphEnabled);
+  const setGlyphEnabled = useAppearanceStore((state) => state.setGlyphEnabled);
+
+  return (
+    <SettingSection label={t("settings.studio.glyph.title")}>
+      <SettingRow
+        title={t("settings.studio.glyph.title")}
+        description={t("settings.studio.glyph.description")}
+        titleKey="settings.studio.glyph.title"
+        descKey="settings.studio.glyph.description"
+        searchQuery={searchQuery}
+        control={
+          <ToggleSwitch checked={glyphEnabled} onChange={setGlyphEnabled} />
+        }
+      />
+    </SettingSection>
+  );
+}
+
+function BackgroundSection({ searchQuery }: { searchQuery?: string }) {
+  const { t } = useTranslation();
+  const customBackground = useAppearanceStore(
+    (state) => state.customBackground,
+  );
+  const customBackgroundBlur = useAppearanceStore(
+    (state) => state.customBackgroundBlur,
+  );
+  const setCustomBackground = useAppearanceStore(
+    (state) => state.setCustomBackground,
+  );
+  const setCustomBackgroundBlur = useAppearanceStore(
+    (state) => state.setCustomBackgroundBlur,
+  );
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [tooLarge, setTooLarge] = useState(false);
+
+  const handleFile = (file: File | undefined) => {
+    setTooLarge(false);
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result ?? "");
+      if (dataUrl.length > CUSTOM_BACKGROUND_MAX_LENGTH) {
+        setTooLarge(true);
+        return;
+      }
+      setCustomBackground(dataUrl);
+    };
+    reader.onerror = () => setTooLarge(true);
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <SettingSection label={t("settings.studio.background.title")}>
+      <SettingRow
+        title={t("settings.studio.background.title")}
+        description={t("settings.studio.background.description")}
+        titleKey="settings.studio.background.title"
+        descKey="settings.studio.background.description"
+        searchQuery={searchQuery}
+        control={
+          <div className="flex items-center gap-[8px]">
+            {customBackground ? (
+              <img
+                src={customBackground}
+                alt=""
+                className="h-[34px] w-[56px] shrink-0 rounded-control object-cover"
+                style={
+                  customBackgroundBlur > 0
+                    ? { filter: `blur(${customBackgroundBlur}px)` }
+                    : undefined
+                }
+              />
+            ) : null}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/avif"
+              className="hidden"
+              aria-label={t("settings.studio.background.choose")}
+              onChange={(event) => {
+                handleFile(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="cursor-pointer rounded-control border-0 bg-fill px-[10px] py-[5px] text-caption font-[600] text-text-secondary transition-colors hover:bg-fill-hover hover:text-text-primary"
+            >
+              {t("settings.studio.background.choose")}
+            </button>
+            {customBackground ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const removed = customBackground;
+                  setCustomBackground("");
+                  showToast(
+                    t("settings.studio.background.removed"),
+                    "checkmark",
+                    {
+                      action: {
+                        label: t("common.undo"),
+                        onClick: () => setCustomBackground(removed),
+                      },
+                    },
+                  );
+                }}
+                className="cursor-pointer rounded-control border-0 bg-fill px-[10px] py-[5px] text-caption font-[600] text-text-secondary transition-colors hover:bg-fill-hover hover:text-text-primary"
+              >
+                {t("settings.studio.background.remove")}
+              </button>
+            ) : null}
+          </div>
+        }
+      />
+      {tooLarge ? (
+        <p className="px-[14px] pb-[2px] text-caption text-accent-primary">
+          {t("settings.studio.background.too_large")}
+        </p>
+      ) : null}
+      <SettingRow
+        title={t("settings.studio.background.blur.title")}
+        description={t("settings.studio.background.blur.description")}
+        titleKey="settings.studio.background.blur.title"
+        descKey="settings.studio.background.blur.description"
+        searchQuery={searchQuery}
+        control={
+          <div className="w-[210px]">
+            <Slider
+              value={customBackgroundBlur}
+              min={0}
+              max={100}
+              step={2}
+              unit="px"
+              onChange={setCustomBackgroundBlur}
+              ariaLabel={t("settings.studio.background.blur.title")}
+            />
+          </div>
+        }
+      />
+    </SettingSection>
+  );
+}
+
 export function AppearanceStudio({ searchQuery }: { searchQuery?: string }) {
   return (
     <>
@@ -777,6 +952,9 @@ export function AppearanceStudio({ searchQuery }: { searchQuery?: string }) {
       <FrameSection searchQuery={searchQuery} />
       <HomeSectionsSection searchQuery={searchQuery} />
       <LyricsSection searchQuery={searchQuery} />
+      <LinerOldUiSection searchQuery={searchQuery} />
+      <GlyphSection searchQuery={searchQuery} />
+      <BackgroundSection searchQuery={searchQuery} />
       <CustomCssSection searchQuery={searchQuery} />
     </>
   );

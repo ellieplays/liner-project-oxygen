@@ -1,10 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
+  CUSTOM_BACKGROUND_MAX_LENGTH,
   DEFAULT_APPEARANCE_VALUES,
+  GLYPH_THEME_ACCENT,
   appearanceCssVars,
   fontStackById,
   fontStackFor,
   normalizeAppearanceValues,
+  normalizeCustomBackground,
   normalizeHexColor,
   sanitizeCustomCss,
 } from "./appearance";
@@ -76,6 +79,25 @@ describe("appearanceCssVars", () => {
   });
 });
 
+describe("normalizeCustomBackground", () => {
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  it("keeps image data URLs", () => {
+    expect(normalizeCustomBackground(png)).toBe(png);
+    expect(normalizeCustomBackground("data:image/jpeg;base64,/9j/4AAQ")).toBe(
+      "data:image/jpeg;base64,/9j/4AAQ",
+    );
+  });
+  it("drops remote urls and non-strings", () => {
+    expect(normalizeCustomBackground("https://example.com/bg.png")).toBe("");
+    expect(normalizeCustomBackground(42)).toBe("");
+    expect(normalizeCustomBackground(undefined)).toBe("");
+  });
+  it("drops oversized data", () => {
+    const big = `data:image/png;base64,${"A".repeat(CUSTOM_BACKGROUND_MAX_LENGTH)}`;
+    expect(normalizeCustomBackground(big)).toBe("");
+  });
+});
+
 describe("normalizeAppearanceValues", () => {
   it("falls back to defaults for missing/invalid data", () => {
     expect(normalizeAppearanceValues(null)).toEqual(DEFAULT_APPEARANCE_VALUES);
@@ -128,6 +150,30 @@ describe("normalizeAppearanceValues", () => {
     expect(values.lyricsFontScale).toBe(1.6);
     expect(values.lyricsInactiveOpacity).toBe(0.05);
     expect(values.lyricsInactiveBlur).toBe(4);
+  });
+  it("defaults the Glyph theme off and normalizes it", () => {
+    expect(DEFAULT_APPEARANCE_VALUES.glyphEnabled).toBe(false);
+    expect(normalizeAppearanceValues({}).glyphEnabled).toBe(false);
+    expect(normalizeAppearanceValues({ glyphEnabled: true }).glyphEnabled).toBe(
+      true,
+    );
+    expect(
+      normalizeAppearanceValues({ glyphEnabled: "yes" }).glyphEnabled,
+    ).toBe(false);
+    expect(GLYPH_THEME_ACCENT).toBe("#ff5fd2");
+  });
+  it("normalizes the custom background fields", () => {
+    const png = "data:image/png;base64,iVBORw0KGgo=";
+    const values = normalizeAppearanceValues({
+      customBackground: png,
+      customBackgroundBlur: 140,
+    });
+    expect(values.customBackground).toBe(png);
+    expect(values.customBackgroundBlur).toBe(100);
+    expect(
+      normalizeAppearanceValues({ customBackground: "https://x/bg.png" })
+        .customBackground,
+    ).toBe("");
   });
 });
 

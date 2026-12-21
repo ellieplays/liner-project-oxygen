@@ -10,8 +10,6 @@ import { getAuthSession } from "@/shared/api/auth-session";
 import type { DiscordRpcStatePayload } from "../contracts";
 import { useDiscordSettingsStore } from "../store/discordSettingsStore";
 import { isLocalTrackId } from "@/shared/media/local";
-import { useAuthStore } from "@/features/auth";
-import { trackArtistNames } from "@/shared/lib/trackArtistNames";
 
 const YTIMG_RE = /^https?:\/\/i\.ytimg\.com\//i;
 const SQUARE_COVER_CACHE_LIMIT = 200;
@@ -43,8 +41,6 @@ function cacheSquareCover(trackId: string, url: string | null) {
 export function useDiscordSync() {
   const player = usePlayerState();
   const currentTrack = player.currentTrack;
-  const profileUsername =
-    useAuthStore((state) => state.user?.username) ?? undefined;
   const effectiveCover = useCoverSrc(currentTrack?.coverUrl);
   const baseCover = effectiveCover || currentTrack?.coverUrl;
   const [resolvedCover, setResolvedCover] = useState<{
@@ -127,8 +123,6 @@ export function useDiscordSync() {
       showPaused: s.showPaused,
       showButton: s.showButton,
       showDownloadButton: s.showDownloadButton,
-      showProfileLink: s.showProfileLink,
-      showIdle: s.showIdle,
     });
   }, []);
 
@@ -159,7 +153,6 @@ export function useDiscordSync() {
     timestamp: number;
     artistAvatar: string | undefined;
     coverUrl: string | undefined;
-    profileUsername: string | undefined;
   }>({
     trackId: null,
     status: "idle",
@@ -167,7 +160,6 @@ export function useDiscordSync() {
     timestamp: Date.now(),
     artistAvatar: undefined,
     coverUrl: undefined,
-    profileUsername: undefined,
   });
 
   // Push updates to Electron
@@ -183,7 +175,6 @@ export function useDiscordSync() {
     const statusChanged = prev.status !== player.status;
     const avatarChanged = prev.artistAvatar !== artistAvatar;
     const coverChanged = prev.coverUrl !== coverUrl;
-    const usernameChanged = prev.profileUsername !== profileUsername;
 
     // Detect manual seek (> 2500ms jump beyond normal elapsed time)
     let seeked = false;
@@ -201,7 +192,6 @@ export function useDiscordSync() {
       !statusChanged &&
       !avatarChanged &&
       !coverChanged &&
-      !usernameChanged &&
       !seeked
     ) {
       return;
@@ -214,10 +204,24 @@ export function useDiscordSync() {
       timestamp: now,
       artistAvatar,
       coverUrl,
-      profileUsername,
     };
 
-    const artistName = trackArtistNames(currentTrack);
+    const artistName =
+      (currentTrack?.artists && typeof currentTrack.artists === "string"
+        ? currentTrack.artists
+        : "") ||
+      ((currentTrack as any)?.artist &&
+      typeof (currentTrack as any).artist === "string"
+        ? (currentTrack as any).artist
+        : "") ||
+      (Array.isArray(currentTrack?.artistList) &&
+      currentTrack.artistList.length > 0
+        ? currentTrack.artistList
+            .map((a: any) => (typeof a === "string" ? a : a?.name))
+            .filter(Boolean)
+            .join(", ")
+        : "") ||
+      "";
 
     const payload: DiscordRpcStatePayload = {
       status: player.status,
@@ -238,7 +242,6 @@ export function useDiscordSync() {
       positionMs: player.positionMs,
       durationMs: player.durationMs || currentTrack?.durationMs || 0,
       artistImageUrl: artistAvatar,
-      profileUsername,
     };
 
     window.linerElectron.discordUpdateState(payload);
@@ -250,6 +253,5 @@ export function useDiscordSync() {
     discordCoverUrl,
     artistAvatar,
     primaryArtistId,
-    profileUsername,
   ]);
 }

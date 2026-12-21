@@ -1,3 +1,4 @@
+import { telemetry } from "@/shared/telemetry";
 import {
   isConnectivityFailure,
   isPlaybackPath,
@@ -32,6 +33,7 @@ export function recordFailure(
 }
 
 export function recordFetchFailure(trace: RequestTrace, err: unknown): void {
+  telemetry.trackNetwork(trace.method, trace.path, 0, elapsedMs(trace));
   if (isConnectivityFailure(err) && !isPlaybackPath(trace.path)) {
     recordFailure(trace, statusOf(err) ?? 0);
   }

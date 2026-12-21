@@ -17,7 +17,6 @@ export interface FriendsState {
   requestsStatus: LoadStatus;
   load: () => Promise<void>;
   loadMoreFriends: () => Promise<void>;
-  refreshPresence: () => Promise<void>;
   accept: (userId: string) => Promise<void>;
   undoAccept: (userId: string) => Promise<void>;
   decline: (userId: string) => Promise<void>;
@@ -76,6 +75,11 @@ export function createFriendsStore(api: FriendsApi, options: Options = {}) {
       if (timer) clearTimeout(timer);
       lingering.delete(userId);
     };
+
+    const dropMarker = (userId: string) =>
+      set((state) => ({
+        incoming: withoutUser(state.incoming, userId, (i) => i.entry.user.id),
+      }));
 
     return {
       ...EMPTY,
@@ -149,24 +153,6 @@ export function createFriendsStore(api: FriendsApi, options: Options = {}) {
           set({ friendsCursor: cursor });
         } finally {
           loadingMore = false;
-        }
-      },
-
-      refreshPresence: async () => {
-        try {
-          const page = await api.listFriends();
-          const online = new Map(
-            page.items.map((f) => [f.user.id, Boolean(f.online)]),
-          );
-          set((state) => ({
-            friends: state.friends.map((f) =>
-              online.has(f.user.id)
-                ? { ...f, online: online.get(f.user.id) }
-                : f,
-            ),
-          }));
-        } catch {
-          return;
         }
       },
 

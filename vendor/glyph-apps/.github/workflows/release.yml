@@ -1,0 +1,152 @@
+# On tag v*: detect which apps changed since the previous release tag
+# (desktop, android, wearos), build only those targets, and attach archives,
+# installable apps + SHA256SUMS.txt to the GitHub release. The in-app updater
+# (glyph-core/src/updater.rs) relies on the asset names
+# `glyph-{version}-{target}.zip|.tar.gz` and exact manifest filenames.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build, e.g. v0.18.0"
+        type: string
+        required: true
+      targets:
+        description: "Targets to build: auto, all, or comma-separated (desktop,android,wearos)"
+        type: string
+        required: false
+        default: "auto"
+
+concurrency:
+  group: release-${{ github.repository }}-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.prepare.outputs.release_id }}
+      tag: ${{ steps.plan.outputs.tag }}
+      desktop: ${{ steps.plan.outputs.desktop }}
+      android: ${{ steps.plan.outputs.android }}
+      wearos: ${{ steps.plan.outputs.wearos }}
+      targets: ${{ steps.plan.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+      - name: Detect changed app targets
+        id: plan
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          TARGET_OVERRIDE: ${{ inputs.targets || 'auto' }}
+        run: |
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          python3 scripts/release-targets.py "$RELEASE_TAG" --override "$TARGET_OVERRIDE"
+
+      - name: Reserve a private draft for the complete prerelease
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: python3 scripts/publish-release.py apps "$TAG" "$GITHUB_REPOSITORY" release-assets --prepare >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: detect
+    if: needs.detect.outputs.desktop == 'true'
+    uses: ./.github/workflows/release-build.yml
+    with:
+      tag: ${{ needs.detect.outputs.tag }}
+
+  android:
+    needs: detect
+    if: needs.detect.outputs.android == 'true'
+    uses: ./.github/workflows/android.yml
+    with:
+      tag: ${{ needs.detect.outputs.tag }}
+    secrets: inherit
+
+  wearos:
+    needs: detect
+    if: needs.detect.outputs.wearos == 'true'
+    uses: ./.github/workflows/wearos.yml
+    with:
+      tag: ${{ needs.detect.outputs.tag }}
+    secrets: inherit
+
+  play:
+    needs: [detect, android, wearos]
+    if: >-
+      !cancelled() && needs.detect.result == 'success' &&
+      (needs.detect.outputs.android == 'true' || needs.detect.outputs.wearos == 'true') &&
+      (needs.android.result == 'success' || needs.android.result == 'skipped') &&
+      (needs.wearos.result == 'success' || needs.wearos.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: play-aab-*
+          merge-multiple: true
+          path: play-aab-staging
+      - name: Bundle Play AAB zip
+        run: |
+          TAG="${{ needs.detect.outputs.tag }}"
+          VERSION="${TAG#v}"
+          PLAY="glyph-$VERSION-play"
+          mkdir -p "$PLAY" release-assets
+          for kind in android wearos; do
+            if [[ ",${{ needs.detect.outputs.targets }}," == *",$kind,"* ]]; then
+              cp "play-aab-staging/glyph-$VERSION-$kind.aab" "$PLAY/"
+            fi
+          done
+          touch -t 200001010000 "$PLAY" "$PLAY"/*.aab
+          zip -X -q "release-assets/$PLAY-aab.zip" "$PLAY"/*.aab
+          (cd release-assets && sha256sum "$PLAY-aab.zip" > "$PLAY-aab.zip.sha256")
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-play
+          path: release-assets/
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: [detect, build, android, wearos, play]
+    if: >-
+      !cancelled() &&
+      (needs.play.result == 'success' || needs.play.result == 'skipped') &&
+      needs.detect.result == 'success' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped') &&
+      (needs.android.result == 'success' || needs.android.result == 'skipped') &&
+      (needs.wearos.result == 'success' || needs.wearos.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.detect.outputs.tag }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release-assets
+      - name: Verify all platforms and sign the combined checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.detect.outputs.release_id }}
+          GLYPH_RELEASE_KEY: ${{ secrets.GLYPH_RELEASE_KEY }}
+        run: >-
+          python3 scripts/publish-release.py apps
+          "${{ needs.detect.outputs.tag }}"
+          "${{ github.repository }}"
+          release-assets
+          --targets "${{ needs.detect.outputs.targets }}"

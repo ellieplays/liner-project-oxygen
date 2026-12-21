@@ -8,7 +8,6 @@ export interface FriendPerson {
 export interface FriendEntry {
   user: FriendPerson;
   since: string;
-  online?: boolean;
 }
 
 export interface RequestEntry {

@@ -14,11 +14,7 @@ import {
 } from "./text";
 import { coverFromThumbnail } from "./thumbnail";
 import { mapInnertubeTrack } from "./track";
-import {
-  audioVariantOf,
-  isPremiumUpsellRow,
-  isUnplayableRow,
-} from "./audioVariant";
+import { audioVariantOf, isUnplayableRow } from "./audioVariant";
 
 export function mapInnertubeBrowseTracks(
   body: unknown,
@@ -36,12 +32,10 @@ export function mapInnertubeBrowseTracks(
         ? audioVariantOf(record)
         : undefined;
       const unavailable = markAudioVariants && isUnplayableRow(record);
-      const premiumOnly = unavailable && isPremiumUpsellRow(record);
       tracks.push({
         ...track,
         ...(audioVariant ? { audioVariant } : {}),
         ...(unavailable ? { unavailable: true as const } : {}),
-        ...(premiumOnly ? { unavailableReason: "premium" as const } : {}),
       });
     }
     return true;

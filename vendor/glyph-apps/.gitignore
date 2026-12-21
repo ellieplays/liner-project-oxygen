@@ -1,0 +1,13 @@
+/target
+/dist
+**/*.rs.bk
+config.toml
+.env
+.env.*
+*.log
+*.err
+__pycache__/
+scripts/guide-clips/raw/
+scripts/guide-clips/rawm/
+.claude/
+glyph-ui/.playwright-cli/

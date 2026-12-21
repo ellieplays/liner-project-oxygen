@@ -3,7 +3,6 @@ import { getAuthSession } from "@/shared/api/auth-session";
 import { playerEngine } from "@/features/player/engine/playerEngine";
 import { useFriendsStore } from "@/features/friends/store/useFriendsStore";
 import { useNotificationsStore } from "@/features/notifications/store/notificationsStore";
-import { useSharesStore } from "@/features/share/store/sharesStore";
 import { NowPlayingReporter } from "./nowPlayingReporter";
 import { realtimeClient } from "./realtime";
 
@@ -23,7 +22,6 @@ export function useRealtimeSync(): void {
       if (next !== userId) {
         userId = next;
         useNotificationsStore.getState().reset();
-        useSharesStore.getState().reset();
         realtimeClient.stop();
         if (next) realtimeClient.start();
         return;
@@ -76,32 +74,24 @@ export function useRealtimeSync(): void {
   useEffect(() => {
     const catchUp = async () => {
       if (!getAuthSession()?.user.id) return;
-      await Promise.all([
-        useFriendsStore.getState().load(),
-        useNotificationsStore.getState().load(),
-        useSharesStore.getState().load(),
-      ]);
+      // what came while the app was closed, or while the socket was down
+      await useNotificationsStore.getState().load();
+      // the friends list decides which requests the toasts can still answer
+      void useFriendsStore.getState().load();
     };
 
     const offOpen = realtimeClient.onOpen(() => void catchUp());
     const offNew = realtimeClient.on(
       "notification.new",
-      async ({ notification, unreadCount }) => {
-        if (notification.kind === "friend_request") {
-          await useFriendsStore.getState().load();
-        } else {
-          void useFriendsStore.getState().load();
-        }
+      ({ notification, unreadCount }) => {
         useNotificationsStore.getState().receive(notification, unreadCount);
+        // a request or an accepted request changes the lists the friends modal shows
+        void useFriendsStore.getState().load();
       },
-    );
-    const offShare = realtimeClient.on("share.new", ({ share }) =>
-      useSharesStore.getState().receive(share),
     );
     return () => {
       offOpen();
       offNew();
-      offShare();
     };
   }, []);
 }

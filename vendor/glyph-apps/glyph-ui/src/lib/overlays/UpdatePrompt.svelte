@@ -1,0 +1,142 @@
+<script lang="ts">
+  // Soft, dismissible update prompt shown once per new version (and when
+  // clicking the update badge). Uses the same 1-click download/install flow
+  // as Outdated.svelte without blocking the app.
+  import { svc } from "../service";
+  import { fade, scale } from "svelte/transition";
+  import { cubicOut } from "svelte/easing";
+  import Button from "../components/Button.svelte";
+  import ReleaseNotes from "../components/ReleaseNotes.svelte";
+  import PromptActions from "../components/PromptActions.svelte";
+  import ErrorCode from "../components/ErrorCode.svelte";
+  import { app } from "../state.svelte";
+  import { backend } from "../api/backend";
+  import { restartApp } from "../restart.svelte";
+  import { t, tf } from "../i18n.svelte";
+  import { errText } from "../settings/util";
+  import { ERROR_CODES, extractErrorCode, stripErrorCode } from "../errors";
+  import { recentErrors } from "../recent-errors.svelte";
+  import type { UpdateState } from "../settings/types";
+
+  const DOWNLOAD_URL = $derived(svc("/download"));
+  const u = $derived(app.update!);
+  const version = $derived(u.version.replace(/^v/, ""));
+  const android = $derived(app.platform === "android");
+
+  let busy = $state<"checking" | "installing" | null>(null);
+  let installed = $state(false);
+  let error = $state<string | null>(null);
+  let page = $state<string | null>(null);
+
+  $effect(() => {
+    if (u.installed) installed = true;
+  });
+
+  /** Also true while the update downloads in the background. */
+  const installing = $derived(busy === "installing" || !!app.updateProgress);
+
+  // Closing is fine at any time: the download goes on, the title bar shows it.
+  function close() {
+    app.dismissUpdatePrompt();
+  }
+
+  function onKey(e: KeyboardEvent) {
+    if (e.key === "Escape") close();
+  }
+
+  async function update() {
+    if (busy || installing) return;
+    error = null;
+    busy = "checking";
+    try {
+      const s = await backend().call<UpdateState>("update_check", { manual: true });
+      if (s?.kind !== "available" || s.downgrade) {
+        busy = null;
+        page = DOWNLOAD_URL;
+        void backend().call("open_url", { url: DOWNLOAD_URL });
+        return;
+      }
+      if (!s.can_self_install) {
+        busy = null;
+        page = s.html_url || DOWNLOAD_URL;
+        void backend().call("open_url", { url: page });
+        return;
+      }
+      busy = "installing";
+      await backend().call("update_install");
+      installed = true;
+    } catch (e) {
+      error = errText(e);
+    }
+    busy = null;
+  }
+
+  const restart = () => restartApp("app");
+  const openPage = () => backend().call("open_url", { url: page ?? DOWNLOAD_URL });
+
+  const line = $derived.by(() => {
+    if (busy === "checking") return t("update.checking");
+    if (installing) {
+      const [d, n] = app.updateProgress ?? [0, 0];
+      return tf("update.downloading", { p: n > 0 ? Math.floor((d * 100) / n) : 0 });
+    }
+    if (installed) return t(android ? "update.android_confirm" : "update.installed");
+    if (error) return tf("update.error", { e: stripErrorCode(error) });
+    return null;
+  });
+  const errCode = $derived(error ? (extractErrorCode(error) ?? ERROR_CODES.GX_UPD_001) : null);
+  $effect(() => {
+    if (error && errCode) recentErrors.record(errCode, stripErrorCode(error));
+  });
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<div class="layer" role="presentation" transition:fade|global={{ duration: 160 }} onclick={(e) => { if (e.target === e.currentTarget) close(); }}>
+  <div class="panel" data-part="dialog" transition:scale|global={{ start: 0.97, duration: 180, easing: cubicOut }} role="dialog" aria-modal="true" aria-labelledby="update-prompt-title" tabindex="-1">
+    <div class="tt" id="update-prompt-title">{tf("update_prompt.title", { v: version })}</div>
+    {#if u.notes?.trim()}
+      <div class="changes">
+        <div class="heading">{t("update.whats_new")}</div>
+        <ReleaseNotes notes={u.notes} maxHeight="52dvh" />
+      </div>
+    {:else}
+      <div class="body">{t("update_prompt.body")}</div>
+    {/if}
+    {#if line}<div class="line" class:err={!!error} class:ok={installed}>{line}{#if errCode} <ErrorCode code={errCode} compact />{/if}</div>{/if}
+    <PromptActions checked={app.updatePromptOff} onchange={(v) => app.setUpdatePromptOff(v)} label={t("update_prompt.never")}>
+      {#if page}
+        <Button onclick={openPage}>{t("outdated.download")}</Button>
+      {:else}
+        <Button onclick={close}>{t("update_prompt.later")}</Button>
+      {/if}
+      {#if installed && !android}
+        <Button kind="primary" onclick={restart}>{t("update.restart")}</Button>
+      {:else}
+        <Button kind="primary" onclick={update} disabled={!!busy || installing}>{t("outdated.update")}</Button>
+      {/if}
+    </PromptActions>
+  </div>
+</div>
+
+<style>
+  .layer { position: fixed; inset: 0; z-index: 190; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .68); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .panel {
+    width: 500px;
+    max-width: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 20px;
+    border-radius: 12px;
+    background: #161616;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .tt { font-size: calc(16px * var(--k)); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+  .changes { display: flex; flex-direction: column; min-height: 5em; gap: 8px; }
+  .heading { font-size: var(--sm); font-weight: 600; color: var(--text); }
+  .body, .line { font-size: var(--sm); line-height: 1.45; color: var(--dim); overflow-wrap: anywhere; }
+  .line.err { color: var(--warn); }
+  .line.ok { color: var(--ok); }
+</style>

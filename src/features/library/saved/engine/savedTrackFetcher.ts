@@ -10,11 +10,7 @@ import type {
 import { trackToSavedMeta } from "@/shared/media/saved";
 import { downloadAudioBytes, STREAMS_REFUSED_MESSAGE } from "@/shared/youtube";
 import type { Track } from "@/shared/types";
-import {
-  isBetterLyricsCandidate,
-  needsServerCheck,
-  readHeldLyrics,
-} from "@/features/lyrics";
+import { isBetterLyricsCandidate, lyricsCache } from "@/features/lyrics";
 import { resolvePlaybackStream } from "@/features/player/engine/streamResolver";
 import type { FailureKind, SavedAudioSource } from "./savedTrackSync";
 
@@ -99,9 +95,11 @@ function lyricsHint(track: Pick<Track, "title" | "artists" | "durationMs">) {
 }
 
 async function knownLyrics(trackId: string): Promise<LyricsCandidate | null> {
-  const held = await readHeldLyrics(trackId);
-  if (!held || needsServerCheck(held, Date.now())) return null;
-  return held.candidate;
+  const memory = lyricsCache.get(trackId)?.candidate;
+  if (memory) return memory;
+  return (
+    (await linerDb.getLyrics(trackId).catch(() => null))?.candidate ?? null
+  );
 }
 
 export async function findLyrics(
