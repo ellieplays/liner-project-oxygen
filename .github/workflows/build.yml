@@ -58,7 +58,9 @@ jobs:
 
   build-macos:
     name: macOS (universal .pkg)
-    runs-on: macos-latest
+    # Pinned arm64 image: the floating macos-latest pool repeatedly failed
+    # to acquire a runner ("job was not acquired by Runner of type hosted").
+    runs-on: macos-14
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
