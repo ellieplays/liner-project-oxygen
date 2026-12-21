@@ -30,6 +30,11 @@ function Probe() {
   return null;
 }
 
+function AlbumProbe() {
+  latest = useExternalItems("album");
+  return null;
+}
+
 describe("useExternalItems", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -67,5 +72,32 @@ describe("useExternalItems", () => {
     });
     expect(latest?.isLoading).toBe(false);
     expect(latest?.data.map((item) => item.title)).toEqual(["SZA"]);
+  });
+
+  it("maps current snapshot-shaped saved albums and skips null snapshots", async () => {
+    vi.mocked(api.listSavedCollections).mockResolvedValue({
+      items: [
+        {
+          id: "al1",
+          savedAt: "2026-10-20T10:00:00.000Z",
+          snapshot: {
+            title: "Album One",
+            artists: [{ id: "ar1", name: "The Artist" }],
+            cover: { url: "cover.jpg" },
+            trackCount: 12,
+          },
+        },
+        { id: "al2", savedAt: "2026-10-20T10:00:00.000Z", snapshot: null },
+      ],
+    } as any);
+
+    await act(async () => {
+      root.render(<AlbumProbe />);
+    });
+
+    expect(latest?.data.map((item) => item.title)).toEqual(["Album One"]);
+    expect(latest?.data[0]?.subtitle).toContain("The Artist");
+    expect(latest?.data[0]?.subtitle).toContain("12 tracks");
+    expect(latest?.data[0]?.href).toBe("/collection?type=album&id=al1");
   });
 });

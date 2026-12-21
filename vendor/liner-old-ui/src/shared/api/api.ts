@@ -231,9 +231,16 @@ function translateHostPath(path: string): string {
   const idMatch = pathname.match(/\/me\/library\/tracks\/([^/]+)$/);
   if (idMatch) return `/v1/me/likes/${idMatch[1]}${suffix}`;
   if (lower === "/v1/me/library/tracks") return `/v1/me/likes${suffix}`;
-  if (lower === "/v1/me/library/playlists") return `/v1/me/playlists${suffix}`;
+  if (lower === "/v1/me/library/playlists") return `/v1/me/saved/playlists${suffix}`;
   if (lower === "/v1/me/library/albums") return `/v1/me/saved/albums${suffix}`;
   if (lower === "/v1/me/library/artists") return `/v1/me/saved/artists${suffix}`;
+  // Playlist item routes moved from /v1/me/playlists/:id to
+  // /v1/playlists/:id on the current API (the collection routes under
+  // /v1/me/playlists are unchanged). Without this rewrite every playlist
+  // read 404s and the UI reports "Playlist not found".
+  const playlistItemMatch = pathname.match(/^\/v1\/me\/playlists\/(.+)$/);
+  if (playlistItemMatch)
+    return `/v1/playlists/${playlistItemMatch[1]}${suffix}`;
   const savedMatch = pathname.match(
     /\/me\/library\/(albums|artists|playlists)\/([^/]+)$/,
   );
@@ -971,7 +978,7 @@ export const api = {
     id: string,
     options: { limit?: number; etag?: string } = {},
   ): Promise<UserPlaylistRead> {
-    const params = new URLSearchParams({ compact: "true" });
+    const params = new URLSearchParams();
     if (options.limit) params.set("limit", String(options.limit));
     let status = 200;
     let etag: string | undefined;
@@ -985,7 +992,7 @@ export const api = {
         }
       | undefined
     >(
-      `/v1/me/playlists/${encodeURIComponent(id)}?${params}`,
+      `/v1/playlists/${encodeURIComponent(id)}?${params}`,
       options.etag ? { headers: { "If-None-Match": options.etag } } : undefined,
       true,
       DEFAULT_TIMEOUT_MS,
@@ -1017,7 +1024,7 @@ export const api = {
     return request<{
       playlist: ApiUserPlaylist;
       items: ApiUserPlaylistItem[];
-    }>(`/v1/me/playlists/${encodeURIComponent(id)}`);
+    }>(`/v1/playlists/${encodeURIComponent(id)}`);
   },
 
   createPlaylist(input: {
@@ -1036,13 +1043,13 @@ export const api = {
     input: { title?: string; description?: string | null; isPublic?: boolean },
   ): Promise<ApiUserPlaylist> {
     return request<ApiUserPlaylist>(
-      `/v1/me/playlists/${encodeURIComponent(id)}`,
+      `/v1/playlists/${encodeURIComponent(id)}`,
       { method: "PATCH", body: JSON.stringify(input) },
     );
   },
 
   deletePlaylist(id: string): Promise<void> {
-    return request<void>(`/v1/me/playlists/${encodeURIComponent(id)}`, {
+    return request<void>(`/v1/playlists/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
   },
@@ -1050,23 +1057,31 @@ export const api = {
   async addPlaylistTrack(
     playlistId: string,
     trackId: string,
-    snapshot?: ApiTrackBase,
-  ): Promise<ApiUserPlaylistItem> {
+    _snapshot?: ApiTrackBase,
+  ): Promise<{
+    added: number;
+    duplicates: number;
+    rejected: number;
+    overLimit: number;
+    playlist: ApiUserPlaylist;
+  }> {
     if (isLocalTrackId(trackId))
       throw new Error("Local tracks stay on this device");
-    const track = snapshot ?? (await clientCatalog.resolveSnapshot(trackId));
-    return request<ApiUserPlaylistItem>(
-      `/v1/me/playlists/${encodeURIComponent(playlistId)}/tracks/${encodeURIComponent(trackId)}`,
-      {
-        method: "POST",
-        ...(track
-          ? { body: JSON.stringify({ track, trackSnapshot: track }) }
-          : {}),
-      },
-    );
+    // The current API reads track metadata by id from the provider and
+    // appends via POST /items; the snapshot argument is kept for callers.
+    return request<{
+      added: number;
+      duplicates: number;
+      rejected: number;
+      overLimit: number;
+      playlist: ApiUserPlaylist;
+    }>(`/v1/playlists/${encodeURIComponent(playlistId)}/items`, {
+      method: "POST",
+      body: JSON.stringify({ tracks: [{ id: trackId }] }),
+    });
   },
 
-  addPlaylistTrackSnapshots(
+  async addPlaylistTrackSnapshots(
     playlistId: string,
     tracks: ApiTrackBase[],
   ): Promise<{
@@ -1074,21 +1089,27 @@ export const api = {
     added: number;
     rejected: number;
   }> {
-    return request<{
-      items: ApiUserPlaylistItem[];
+    const result = await request<{
       added: number;
+      duplicates: number;
       rejected: number;
+      overLimit: number;
+      playlist: ApiUserPlaylist;
     }>(
-      `/v1/me/playlists/${encodeURIComponent(playlistId)}/tracks`,
-      { method: "POST", body: JSON.stringify({ tracks }) },
+      `/v1/playlists/${encodeURIComponent(playlistId)}/items`,
+      {
+        method: "POST",
+        body: JSON.stringify({ tracks: tracks.map((t) => ({ id: t.id })) }),
+      },
       true,
       60_000,
     );
+    return { items: [], added: result.added, rejected: result.rejected };
   },
 
   removePlaylistItem(playlistId: string, itemId: string): Promise<void> {
     return request<void>(
-      `/v1/me/playlists/${encodeURIComponent(playlistId)}/items/${encodeURIComponent(itemId)}`,
+      `/v1/playlists/${encodeURIComponent(playlistId)}/items/${encodeURIComponent(itemId)}`,
       { method: "DELETE" },
     );
   },
@@ -1103,7 +1124,7 @@ export const api = {
       playlist: ApiUserPlaylist;
       items: ApiUserPlaylistItem[];
     }>(
-      `/v1/me/playlists/${encodeURIComponent(playlistId)}/items/${encodeURIComponent(itemId)}/move`,
+      `/v1/playlists/${encodeURIComponent(playlistId)}/items/${encodeURIComponent(itemId)}/move`,
       {
         method: "POST",
         body: JSON.stringify({ beforeItemId, revision }),
