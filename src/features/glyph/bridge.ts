@@ -840,15 +840,12 @@ export async function handleGlyphCall(
 
     // ---- lyrics ----
     case "lyrics": {
-      const track = fromGlyphTrack(args.track as AnyRecord);
-      if (
-        track &&
-        track.id !== useLyricsStore.getState().currentLyricsTrackId
-      ) {
-        // Kick the normal fetch path; the store listener will push the
-        // updated lyrics event back to the UI.
-        void playerEngine.playTrack(track, [track]);
-      }
+      // Never restart playback from a lyrics read. The host engine fetches
+      // lyrics automatically when the current track changes, and the store
+      // listener in attachGlyphBridge pushes updates. (This used to call
+      // playTrack here, which aborted the in-flight stream load on every
+      // Glyph track change whose lyrics had not landed yet, leaving the
+      // guest stuck on loading.)
       return glyphLyricsFromStore();
     }
     case "lyrics_offset": {
