@@ -39,7 +39,10 @@ import { createTranslatorSync, getStoredLocale } from "@/languages";
 import type { Track } from "@/shared/types";
 import { isLocalTrackId } from "@/shared/media/local";
 import { readSavedLyrics } from "@/shared/media/saved";
-import { command as bridgeCommand } from "@/shared/api/oxygenHost";
+import {
+  command as bridgeCommand,
+  isOxygenEmbedded,
+} from "@/shared/api/oxygenHost";
 import { loadAmbientScript } from "@/shared/media/ambient";
 import { STREAMS_REFUSED_MESSAGE } from "@/shared/youtube";
 import { OFFLINE_UNAVAILABLE_MESSAGE } from "@/features/connectivity/store/offlineModeStore";
@@ -705,6 +708,10 @@ class PlayerEngine {
   }
 
   public pause(): void {
+    if (isOxygenEmbedded()) {
+      bridgeCommand("pause");
+      return;
+    }
     const store = usePlayerStore.getState();
     const wasLoading = store.status === "loading";
     if (wasLoading) {
@@ -723,6 +730,10 @@ class PlayerEngine {
   }
 
   public resume(): void {
+    if (isOxygenEmbedded()) {
+      bridgeCommand("resume");
+      return;
+    }
     const store = usePlayerStore.getState();
     if (playerRuntime) {
       if (
@@ -738,6 +749,10 @@ class PlayerEngine {
   }
 
   public togglePlayPause(): void {
+    if (isOxygenEmbedded()) {
+      bridgeCommand("toggle");
+      return;
+    }
     const store = usePlayerStore.getState();
     if (store.status === "playing" || store.status === "loading") {
       this.pause();
@@ -747,6 +762,10 @@ class PlayerEngine {
   }
 
   public async skipNext(isAutoEnd: boolean = false): Promise<void> {
+    if (isOxygenEmbedded()) {
+      bridgeCommand("next");
+      return;
+    }
     const store = usePlayerStore.getState();
     const nextIndex = this.computeNextIndex(isAutoEnd);
 
@@ -804,6 +823,10 @@ class PlayerEngine {
   }
 
   public async skipPrevious(): Promise<void> {
+    if (isOxygenEmbedded()) {
+      bridgeCommand("previous");
+      return;
+    }
     const store = usePlayerStore.getState();
     if (store.queue.length === 0) return;
 
@@ -843,6 +866,10 @@ class PlayerEngine {
   }
 
   public setVolume(volume: number): void {
+    if (isOxygenEmbedded()) {
+      bridgeCommand("set-volume", { volume });
+      return;
+    }
     usePlayerStore.getState().setVolume(Math.min(1, Math.max(0, volume)));
   }
 
@@ -972,6 +999,11 @@ class PlayerEngine {
   }
 
   public seek(positionMs: number, autoPlay: boolean = false): void {
+    if (isOxygenEmbedded()) {
+      bridgeCommand("seek", { positionMs });
+      if (autoPlay) bridgeCommand("resume");
+      return;
+    }
     const store = usePlayerStore.getState();
     const currentMs = store.positionMs;
     const durationMs = store.durationMs || store.currentTrack?.durationMs || 0;

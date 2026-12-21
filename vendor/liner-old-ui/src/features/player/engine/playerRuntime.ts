@@ -1,6 +1,7 @@
 import { usePlayerStore } from "../store/playerStore";
 import { ApiError } from "@/shared/api";
 import { log } from "@/shared/utils/logger";
+import { isOxygenEmbedded } from "@/shared/api/oxygenHost";
 import { telemetry } from "@/shared/telemetry";
 import { linerDb, audioCache } from "@/shared/storage";
 import { isStandaloneAudioFile } from "@/shared/storage/audioFormat";
@@ -264,6 +265,9 @@ export class PlayerRuntime {
       if (this.isResetting || audioEl !== this.audio) return;
       if (!this.currentTrackId) return;
       if (usePlayerStore.getState().status === "loading") return;
+      // Embedded in Oxygen: the host engine owns playback position; the
+      // guest audio element must not overwrite the host mirror ticks.
+      if (isOxygenEmbedded()) return;
       if (Number.isNaN(audioEl.currentTime)) return;
 
       const posMs = Math.round(audioEl.currentTime * 1000);
@@ -312,7 +316,11 @@ export class PlayerRuntime {
         if (audioEl !== this.audio || audioEl.paused || audioEl.readyState >= 3)
           return;
         if (usePlayerStore.getState().status === "playing") {
-          usePlayerStore.getState().setStatus("loading");
+          // Embedded in Oxygen: host owns status too (guest audio stalls
+          // must not flip the mirrored UI to "loading").
+          if (!isOxygenEmbedded()) {
+            usePlayerStore.getState().setStatus("loading");
+          }
         }
       }, WAITING_GRACE_MS);
     });
@@ -733,7 +741,9 @@ export class PlayerRuntime {
 
   public setPendingSeek(positionMs: number): void {
     this.pendingStartPositionMs = positionMs;
-    usePlayerStore.getState().setPosition(positionMs);
+    if (!isOxygenEmbedded()) {
+      usePlayerStore.getState().setPosition(positionMs);
+    }
     if (this.audio.src && this.audio.src !== window.location.href) {
       try {
         if (this.audio.readyState >= 1) {
@@ -793,7 +803,11 @@ export class PlayerRuntime {
     this.updateMediaSessionMetadata(track);
 
     store.setStatus("loading", null);
-    store.setPosition(startPositionMs > 0 ? startPositionMs : 0);
+    // Embedded in Oxygen: host mirror owns position; a local load must not
+    // reset the displayed position to the guest start offset.
+    if (!isOxygenEmbedded()) {
+      store.setPosition(startPositionMs > 0 ? startPositionMs : 0);
+    }
 
     this.pauseForTransition();
 
