@@ -58,9 +58,12 @@ jobs:
 
   build-macos:
     name: macOS (universal .pkg)
-    # Pinned arm64 image: the floating macos-latest and macos-15 pools
-    # repeatedly failed to acquire a runner, and macos-14 is retired.
-    runs-on: macos-26
+    # Intel image on purpose: GitHub's arm64 macOS pools (macos-latest,
+    # macos-15, macos-26) repeatedly failed runner acquisition ("capacity
+    # constraints" annotation), while the Intel pool is unaffected.
+    # electron-builder downloads both Electron archs and lipo-merges them,
+    # so --universal still works from an Intel host; this app is pure JS.
+    runs-on: macos-15-intel
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
