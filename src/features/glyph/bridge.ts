@@ -324,6 +324,7 @@ async function buildSnapshot(): Promise<AnyRecord> {
 }
 
 let libraryEventPoster: ((payload: unknown) => void) | null = null;
+let playerEventPoster: (() => void) | null = null;
 function postLibraryEvent(payload: unknown) {
   libraryEventPoster?.(payload);
 }
@@ -371,7 +372,12 @@ export async function handleGlyphCall(
     case "play": {
       const tracks = glyphTrackList(args.tracks);
       const index = typeof args.index === "number" ? args.index : 0;
-      if (tracks.length === 0) return undefined;
+      if (tracks.length === 0) {
+        // Nothing mapped: resync so the guest drops its optimistic
+        // loading state instead of spinning forever.
+        playerEventPoster?.();
+        return undefined;
+      }
       const clamped = Math.max(0, Math.min(index, tracks.length - 1));
       await playerEngine.playTrack(
         tracks[clamped],
@@ -380,11 +386,15 @@ export async function handleGlyphCall(
         undefined,
         clamped,
       );
+      playerEventPoster?.();
       return undefined;
     }
     case "play_shuffled": {
       const tracks = glyphTrackList(args.tracks);
-      if (tracks.length === 0) return undefined;
+      if (tracks.length === 0) {
+        playerEventPoster?.();
+        return undefined;
+      }
       const index = Math.floor(Math.random() * tracks.length);
       await playerEngine.playTrack(
         tracks[index],
@@ -393,6 +403,7 @@ export async function handleGlyphCall(
         undefined,
         index,
       );
+      playerEventPoster?.();
       return undefined;
     }
     case "play_recent": {
@@ -1034,6 +1045,10 @@ export function attachGlyphBridge(getTarget: () => Window | null): () => void {
 
   window.addEventListener("message", onMessage);
   libraryEventPoster = (payload) => emitEvent("library", payload);
+  playerEventPoster = () => {
+    emitEvent("player", glyphPlayer());
+    emitEvent("queue", glyphQueue());
+  };
 
   // Escape hatch: the settings toggle is unreachable while Glyph owns
   // the shell, so Escape (and a dedicated call from the guest) exits.
@@ -1128,6 +1143,7 @@ export function attachGlyphBridge(getTarget: () => Window | null): () => void {
   return () => {
     disposed = true;
     libraryEventPoster = null;
+    playerEventPoster = null;
     window.removeEventListener("message", onMessage);
     window.removeEventListener("keydown", onKeyDown);
     unsubPlayer();

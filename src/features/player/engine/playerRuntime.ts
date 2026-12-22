@@ -769,6 +769,10 @@ export class PlayerRuntime {
     this.loadAbortController = null;
     this.backgroundCacheAbortController?.abort();
     this.backgroundCacheAbortController = null;
+    this.preloadAbortController?.abort();
+    this.preloadAbortController = null;
+    this.preloadingTrackId = null;
+    this.preloadingPromise = null;
     this.currentTrackId = null;
     this.currentSessionExpiresAt = null;
     this.recoveryAttempts = 0;
@@ -877,7 +881,21 @@ export class PlayerRuntime {
     }
 
     if (this.preloadingTrackId === track.id && this.preloadingPromise) {
-      await this.preloadingPromise;
+      const preloadPromise = this.preloadingPromise;
+      const settled = await Promise.race([
+        preloadPromise.then(() => true),
+        new Promise<boolean>((resolve) =>
+          setTimeout(() => resolve(false), 3000),
+        ),
+      ]);
+      if (!settled) {
+        // Preload is taking too long: abandon it and resolve on demand
+        // instead of leaving the previous track playing under "loading".
+        this.preloadAbortController?.abort();
+        this.preloadAbortController = null;
+        this.preloadingTrackId = null;
+        this.preloadingPromise = null;
+      }
     } else if (this.preloadingTrackId && this.preloadingTrackId !== track.id) {
       this.preloadAbortController?.abort();
       this.preloadAbortController = null;

@@ -47,7 +47,10 @@ export function glyphTrackList(tracks: unknown): OxygenTrack[] {
   if (!Array.isArray(tracks)) return [];
   const out: OxygenTrack[] = [];
   for (const item of tracks) {
-    const converted = fromGlyphTrack(item as AnyRecord);
+    const converted =
+      typeof item === "string"
+        ? fromGlyphTrack({ id: item })
+        : fromGlyphTrack(item as AnyRecord);
     if (converted) out.push(converted);
   }
   return out;

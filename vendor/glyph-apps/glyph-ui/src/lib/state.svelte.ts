@@ -900,6 +900,14 @@ class App {
     const wantKey = trackKey(t0);
     return backend().call("play", { tracks, index, context: context ?? null, from }).catch((err) => {
       if (this.pendingPlay?.key === wantKey) this.pendingPlay = null;
+      // Resync from a fresh snapshot so a failed or interrupted play cannot
+      // strand the optimistic loading state until the next backend event.
+      void backend()
+        .snapshot()
+        .then((s) => {
+          if (s?.player) this.setPlayer(s.player);
+        })
+        .catch(() => {});
       throw err;
     });
   }

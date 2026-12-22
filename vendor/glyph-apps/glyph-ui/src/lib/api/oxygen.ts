@@ -42,7 +42,9 @@ export class OxygenBackend implements Backend {
   }
 
   private post(message: Record<string, unknown>) {
-    window.parent.postMessage(message, "*");
+    // Tracks often come from Svelte $state proxies, which structured clone
+    // may reject. Round-trip through JSON so only plain data crosses.
+    window.parent.postMessage(JSON.parse(JSON.stringify(message)), "*");
   }
 
   private onMessage(event: MessageEvent) {
