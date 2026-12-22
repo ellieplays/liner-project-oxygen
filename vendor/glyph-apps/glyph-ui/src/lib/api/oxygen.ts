@@ -139,11 +139,17 @@ export class OxygenBackend implements Backend {
   }
 }
 
-/** True when this UI instance is running inside Oxygen's GlyphFrame. */
+/** True when this UI instance is running inside Oxygen's GlyphFrame.
+ *  Latched: guest navigation can drop the query string, and window
+ *  controls must keep working after that. */
+let oxygenHostCached: boolean | null = null;
 export function isOxygenHost(): boolean {
   try {
-    return new URLSearchParams(location.search).get("host") === "oxygen";
+    if (new URLSearchParams(location.search).get("host") === "oxygen") {
+      oxygenHostCached = true;
+    }
   } catch {
-    return false;
+    /* keep the latched value */
   }
+  return oxygenHostCached ?? false;
 }

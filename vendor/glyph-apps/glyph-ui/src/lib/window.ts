@@ -106,7 +106,8 @@ export function startDrag() {
     if (oxygenDragActive) return;
     oxygenDragActive = true;
     oxygenPost("window_drag_start");
-    const onMove = () => oxygenPost("window_drag_move");
+    const onMove = (e: MouseEvent) =>
+      oxygenPost("window_drag_move", { deltaX: e.movementX, deltaY: e.movementY });
     const onUp = () => {
       oxygenDragActive = false;
       window.removeEventListener("mousemove", onMove);

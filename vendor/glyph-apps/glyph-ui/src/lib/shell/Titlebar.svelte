@@ -148,7 +148,7 @@
       use:tip={t("nav.home")}
       onmousedown={(e) => e.stopPropagation()}
       onclick={() => { app.settingsOpen = false; app.navigate("home"); }}
-    ><Logo size={17} mark={false} /></button>
+    >{#if isOxygenHost()}<img src="liner-icon.png" alt="" width="17" height="17" style="border-radius:4px; display:block;" />{:else}<Logo size={17} mark={false} />{/if}</button>
     {#if desktop && !npMode}
       <div class="nav" data-part="history" data-no-drag transition:fade={{ duration: 150 }}>
         <button

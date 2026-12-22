@@ -967,6 +967,28 @@ export async function handleGlyphCall(
       window.linerElectron?.dragEnd?.();
       return undefined;
 
+    case "plugins_state":
+      // No plugin system in Oxygen: report an empty, fully-formed state so
+      // the guest's plugins page finishes loading instead of spinning.
+      return {
+        installed: [],
+        unfit: [],
+        ui: {
+          hidden: [],
+          sections: [],
+          pages: [],
+          strings: {},
+          looks: [],
+          menus: [],
+          commands: [],
+          views: [],
+          songs: { rules: [], marks: {} },
+          icons: {},
+        },
+        can_pin_icon: false,
+      };
+    case "plugins_catalog":
+      return { checked: [], community: [], partial: true };
     default:
       // Server-only or not-yet-wired commands (collab, profiles, taste,
       // plugins, MCP, folders, storage, updates...): answer empty so the
