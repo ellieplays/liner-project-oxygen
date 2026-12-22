@@ -119,6 +119,27 @@ export interface LinerElectronApi {
     }) => Promise<AuthRefreshResult>;
     onChange: (cb: (session: StoredAuthSession | null) => void) => () => void;
   };
+  glyphPlugins?: {
+    state: () => Promise<any>;
+    catalog: (force?: boolean) => Promise<any>;
+    install: (input: {
+      id: string;
+      repo?: string;
+      path?: string;
+      rev?: string;
+    }) => Promise<void>;
+    uninstall: (id: string) => Promise<void>;
+    setEnabled: (input: { id: string; on: boolean }) => Promise<void>;
+    setValue: (input: {
+      plugin: string;
+      item: string;
+      value: unknown;
+    }) => Promise<unknown>;
+    setLocalOnly: (input: { id: string; localOnly: boolean }) => Promise<void>;
+    prefer: (input: { id: string; over: string }) => Promise<void>;
+    checkZip: (data: string) => Promise<any>;
+    installZip: (data: string) => Promise<void>;
+  };
   youtubeAuthSession?: {
     get: () => StoredAuthSession | null;
     set: (
@@ -517,6 +538,24 @@ const api: LinerElectronApi = {
     ipcRenderer.invoke("saved-tracks:lyrics-get", trackId),
   savedTracksSetLyrics: (trackId, state, lyrics) =>
     ipcRenderer.invoke("saved-tracks:lyrics-set", trackId, state, lyrics),
+  glyphPlugins: {
+    state: () => ipcRenderer.invoke("glyph-plugins:state"),
+    catalog: (force?: boolean) => ipcRenderer.invoke("glyph-plugins:catalog", force),
+    install: (input: { id: string; repo?: string; path?: string; rev?: string }) =>
+      ipcRenderer.invoke("glyph-plugins:install", input),
+    uninstall: (id: string) => ipcRenderer.invoke("glyph-plugins:uninstall", id),
+    setEnabled: (input: { id: string; on: boolean }) =>
+      ipcRenderer.invoke("glyph-plugins:set-enabled", input),
+    setValue: (input: { plugin: string; item: string; value: unknown }) =>
+      ipcRenderer.invoke("glyph-plugins:set-value", input),
+    setLocalOnly: (input: { id: string; localOnly: boolean }) =>
+      ipcRenderer.invoke("glyph-plugins:set-local-only", input),
+    prefer: (input: { id: string; over: string }) =>
+      ipcRenderer.invoke("glyph-plugins:prefer", input),
+    checkZip: (data: string) => ipcRenderer.invoke("glyph-plugins:check-zip", data),
+    installZip: (data: string) =>
+      ipcRenderer.invoke("glyph-plugins:install-zip", data),
+  },
   pathForFile: (file) => webUtils.getPathForFile(file),
 };
 

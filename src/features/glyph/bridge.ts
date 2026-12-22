@@ -967,9 +967,9 @@ export async function handleGlyphCall(
       window.linerElectron?.dragEnd?.();
       return undefined;
 
-    case "plugins_state":
-      // No plugin system in Oxygen: report an empty, fully-formed state so
-      // the guest's plugins page finishes loading instead of spinning.
+    case "plugins_state": {
+      const plugins = window.linerElectron?.glyphPlugins;
+      if (plugins) return await plugins.state();
       return {
         installed: [],
         unfit: [],
@@ -987,8 +987,81 @@ export async function handleGlyphCall(
         },
         can_pin_icon: false,
       };
-    case "plugins_catalog":
-      return { checked: [], community: [], partial: true };
+    }
+    case "plugins_catalog": {
+      const plugins = window.linerElectron?.glyphPlugins;
+      if (!plugins) return { checked: [], community: [], partial: true };
+      try {
+        return await plugins.catalog(Boolean(args.force));
+      } catch {
+        return { checked: [], community: [], partial: true };
+      }
+    }
+    case "plugin_install": {
+      const plugins = window.linerElectron?.glyphPlugins;
+      if (!plugins) return undefined;
+      await plugins.install({
+        id: String(args.id ?? ""),
+        repo: args.repo,
+        path: args.path,
+        rev: args.rev,
+      });
+      return undefined;
+    }
+    case "plugin_uninstall": {
+      const plugins = window.linerElectron?.glyphPlugins;
+      if (plugins) await plugins.uninstall(String(args.id ?? ""));
+      return undefined;
+    }
+    case "plugin_enable": {
+      const plugins = window.linerElectron?.glyphPlugins;
+      if (plugins)
+        await plugins.setEnabled({
+          id: String(args.id ?? ""),
+          on: Boolean(args.on),
+        });
+      return undefined;
+    }
+    case "plugins_reload":
+      return undefined;
+    case "plugin_set_local_only": {
+      const plugins = window.linerElectron?.glyphPlugins;
+      if (plugins)
+        await plugins.setLocalOnly({
+          id: String(args.id ?? ""),
+          localOnly: Boolean(args.local_only),
+        });
+      return undefined;
+    }
+    case "plugin_prefer": {
+      const plugins = window.linerElectron?.glyphPlugins;
+      if (plugins)
+        await plugins.prefer({
+          id: String(args.id ?? ""),
+          over: String(args.over ?? ""),
+        });
+      return undefined;
+    }
+    case "plugin_set_value": {
+      const plugins = window.linerElectron?.glyphPlugins;
+      if (!plugins) return null;
+      return await plugins.setValue({
+        plugin: String(args.plugin ?? ""),
+        item: String(args.item ?? ""),
+        value: args.value ?? null,
+      });
+    }
+    case "plugin_check_zip": {
+      const plugins = window.linerElectron?.glyphPlugins;
+      if (!plugins) throw new Error("plugin installs are unavailable");
+      return await plugins.checkZip(String(args.data ?? ""));
+    }
+    case "plugin_install_zip": {
+      const plugins = window.linerElectron?.glyphPlugins;
+      if (!plugins) throw new Error("plugin installs are unavailable");
+      await plugins.installZip(String(args.data ?? ""));
+      return undefined;
+    }
     default:
       // Server-only or not-yet-wired commands (collab, profiles, taste,
       // plugins, MCP, folders, storage, updates...): answer empty so the
