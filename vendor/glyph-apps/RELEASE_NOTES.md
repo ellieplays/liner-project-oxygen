@@ -1,4 +1,8 @@
-# Glyph 0.20.5 - 2026-12-18
+# Glyph Unreleased
+
+- New: the customization studio in Settings > Appearance > Customize. Built-in presets (Midnight, Neon Arcade, Ember Lounge, Ocean Glass, Paper Light, Mono Square), custom accent and background colours, text tone, panel opacity and blur, border strength, corner roundness for the whole interface or one part at a time (covers, buttons, fields, cards, menus, dialogs, player), spacing, text weight and letter spacing, a floating or glass player bar, your own CSS, and share codes to copy or import a look.
+
+## Glyph 0.20.5 - 2026-12-18
 
 - Rounded corners look like they did in 0.20.3 again.
 

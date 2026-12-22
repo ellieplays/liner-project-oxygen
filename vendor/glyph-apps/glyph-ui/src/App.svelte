@@ -37,6 +37,7 @@
   import Logo from "./lib/brand/Logo.svelte";
   import { applyTheme } from "./lib/theme";
   import { activeLooks, applyLooks } from "./lib/skin";
+  import { builtInLook, saveCustomizeMirror } from "./lib/customize";
   import { watchWindowActivity } from "./lib/window-activity.svelte";
   import { fx, setUiSuspended, watchMotion, startRevealClock, suspendBackground } from "./lib/ui.svelte";
   import { installKeys } from "./lib/keys";
@@ -323,8 +324,16 @@
   const music = $derived(glass.musicStyle && !app.compact && !mini && !share);
   const looksPaused = $derived(music || (app.settingsOpen && app.settingsPage === "plugins") || !!pl.confirm);
   $effect(() => {
-    const looks = app.config && !looksPaused ? activeLooks(pl.ui.looks ?? [], app.config.visuals.theme, app.config.plugins?.own) : [];
+    // The built-in customization studio look goes first: its corners,
+    // spacing and sheet win over plugin looks.
+    const own = app.config ? builtInLook(app.config.ui.customize) : null;
+    const looks = app.config && !looksPaused ? [own, ...activeLooks(pl.ui.looks ?? [], app.config.visuals.theme, app.config.plugins?.own)].filter((l) => l !== null) : [];
     applyLooks(looks, app.config?.visuals.performance_mode);
+  });
+  // Keep the mirror copy current for hosts that do not store config.
+  $effect(() => {
+    const cz = app.config?.ui.customize;
+    if (cz) saveCustomizeMirror(cz);
   });
   // A look's startup animation plays from the next start on (looks arrive
   // after it began). Saved right away, also on Settings > Plugins, so a
@@ -351,7 +360,7 @@
   let uiNoticeChecked = false;
   $effect(() => {
     if (!app.config) return;
-    applyTheme(app.config.visuals.theme, app.config.ui.text_scale, app.config.ui.font, app.config.ui.icon_style);
+    applyTheme(app.config.visuals.theme, app.config.ui.text_scale, app.config.ui.font, app.config.ui.icon_style, app.config.ui.customize);
     // Performance mode: no decode effects, placeholder characters stand
     // still, no blur behind panels.
     const perf = !!app.config.visuals.performance_mode;

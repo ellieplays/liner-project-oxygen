@@ -32,7 +32,7 @@ export const PAGE_WORDS: Record<SettingsPage, string> = {
   overview: "overview übersicht schnell quick wichtig important home allgemein general",
   playback: "sources source quelle youtube soundcloud priority radio quality qualität audio player mausrad wheel zen hotkey taste geschmack mixes recommendations empfehlungen collaborative server",
   audio: "equalizer eq bass treble höhen tiefen klang sound preset teilen share import export code datei file",
-  appearance: "language sprache theme ascii cover glow visualizer textgröße text size",
+  appearance: "language sprache theme ascii cover glow visualizer textgröße text size customize anpassen studio preset css",
   account: "account konto login sign in anmelden sync devices geräte handle passkey profile profil privacy privatsphäre picture bild banner public öffentlich",
   server: "url api key keys schlüssel",
   system: "system autostart startup start boot tray systray hintergrund background",
@@ -76,6 +76,7 @@ const SUBTAB_ICONS: Record<string, string> = {
   "sp.sub.general": "sliders-horizontal",
   "sp.sub.home": "house",
   "sp.sub.beta": "sparkles",
+  "sp.sub.customize": "palette",
   "sp.sub.content": "list-music",
   "settings.sources": "radio",
   "sp.sub.player": "play",
@@ -107,7 +108,7 @@ export function subtabs(p: SettingsPage): string[] {
     case "playback":
       if (onWeb()) return mobile ? ["sp.sub.content", "settings.sources"] : ["sp.sub.content", "settings.sources", "sp.sub.player"];
       return mobile ? ["sp.sub.general", "sp.sub.content", "settings.sources"] : ["sp.sub.general", "sp.sub.content", "settings.sources", "sp.sub.player"];
-    case "appearance": return ["sp.sub.general", "sp.sub.home", "sp.sub.beta"];
+    case "appearance": return ["sp.sub.general", "sp.sub.home", "sp.sub.customize", "sp.sub.beta"];
     case "account": return app.account ? ["sp.sub.overview", "sp.sub.profile", "sp.sub.requests", "sp.sub.devices", "account.security"] : [];
     case "server": return ["sp.sub.connection", "settings.keys", "privacy.tab"];
     case "integrations": return ["sp.discord.section", "sp.mcp.section"];
@@ -194,10 +195,13 @@ export const OPTIONS: [SettingsPage, number, string, string][] = [
   ["playback", 3, "sp.player.keys", "hotkey shortcut tastenkürzel taste ändern change rebind belegen zen download"],
   ["audio", 0, "sp.eq.bass", "bass boost tiefen low"],
   ["audio", 0, "sp.eq.headroom", "headroom preamp clipping übersteuern verzerrung distortion pegel gain"],
-  ["appearance", 2, "sp.video", "video music video musikvideo clip youtube now playing beta watch ansehen"],
-  ["appearance", 2, "glass.music", "apple music style stil layout beta plugins navigation radio"],
-  ["appearance", 2, "glass.title", "liquid glass glas beta experimental experimentell blur unschärfe refraction lichtbrechung transparency transparenz tint tönung reflexionen rim"],
-  ["appearance", 2, "glass.liquidity", "liquidity elasticity elastizität flüssigkeit federung stretch"],
+  ["appearance", 3, "sp.video", "video music video musikvideo clip youtube now playing beta watch ansehen"],
+  ["appearance", 3, "glass.music", "apple music style stil layout beta plugins navigation radio"],
+  ["appearance", 3, "glass.title", "liquid glass glas beta experimental experimentell blur unschärfe refraction lichtbrechung transparency transparenz tint tönung reflexionen rim"],
+  ["appearance", 3, "glass.liquidity", "liquidity elasticity elastizität flüssigkeit federung stretch"],
+  ["appearance", 2, "sp.customize.accent", "customize anpassen studio accent akzent colour color farbe preset look css"],
+  ["appearance", 2, "sp.customize.radius", "customize corners radius ecken rund spacing abstand density dichte"],
+  ["appearance", 2, "sp.customize.player", "customize player bar floating glass schweben leiste"],
   ["appearance", 0, "sp.appearance.shape", "visualizer visualisierer hintergrund background shape form glow standard default favorite liebling"],
   ["appearance", 0, "sp.appearance.text", "text size schrift größe ui scale skalierung zoom font"],
   ["storage", 0, "sp.storage.dl_dir", "download folder ordner pfad path speicherort location"],

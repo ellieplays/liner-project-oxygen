@@ -27,6 +27,7 @@ import { considerSetup, setup } from "./settings/account-setup.svelte";
 import type { ProfileSettingsData } from "./settings/types";
 import { inMiniWindow, inSideWindow } from "./window";
 import { applyTheme } from "./theme";
+import { isCustomizeEmpty, loadCustomizeMirror } from "./customize";
 import { gpuProbe, recommendVisuals } from "./glow";
 import {
   albumCacheGet, albumCachePut, fetchInitialSnapshot, homeCacheLoad, homeCacheSave,
@@ -357,9 +358,14 @@ class App {
       throw error;
     });
     this.config = normalizeConfig(snap.config);
+    // Hosts that do not store config keep the studio look in the mirror.
+    if (isCustomizeEmpty(this.config.ui.customize)) {
+      const mirrored = loadCustomizeMirror();
+      if (mirrored) this.config.ui.customize = mirrored;
+    }
     setServiceDomain(this.config.service_domain);
     if (typeof document !== "undefined") {
-      applyTheme(this.config.visuals.theme, this.config.ui.text_scale, this.config.ui.font, this.config.ui.icon_style);
+      applyTheme(this.config.visuals.theme, this.config.ui.text_scale, this.config.ui.font, this.config.ui.icon_style, this.config.ui.customize);
     }
     this.library = snap.library;
     this.queue = snap.queue;

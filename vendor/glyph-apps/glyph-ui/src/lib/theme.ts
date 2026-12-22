@@ -96,11 +96,20 @@ function updateFavicon(accent: number) {
 
 import { setIconStyle } from "./icon-overrides.svelte";
 
-/** Sets the CSS tokens of theme `id`, the favicon, theme-color meta, font, icon style, and the text size factor. */
-export function applyTheme(id: string, textScale = 1, font?: string, iconStyle?: string) {
+const HEX6_RE = /^#?([0-9a-f]{6})$/i;
+function parseHex(v: string | undefined): number | null {
+  const m = HEX6_RE.exec(v ?? "");
+  return m ? parseInt(m[1], 16) : null;
+}
+
+/** Sets the CSS tokens of theme `id`, the favicon, theme-color meta, font, icon style, and the text size factor.
+ *  `custom` holds the customization studio's accent and background overrides. */
+export function applyTheme(id: string, textScale = 1, font?: string, iconStyle?: string, custom?: { accent?: string; bg?: string }) {
   const c = themeColors(id), s = document.documentElement.style;
-  const baseHex = css(c.base);
-  s.setProperty("--accent", css(c.accent));
+  const accentInt = parseHex(custom?.accent) ?? c.accent;
+  const baseInt = parseHex(custom?.bg) ?? c.base;
+  const baseHex = css(baseInt);
+  s.setProperty("--accent", css(accentInt));
   s.setProperty("--bg", baseHex);
   s.setProperty("--k", String(Math.min(1.3, Math.max(0.9, textScale || 1))));
   const f = font === "onest" || font === "inter" ? font : "figtree";
@@ -108,11 +117,11 @@ export function applyTheme(id: string, textScale = 1, font?: string, iconStyle?:
   const st = iconStyle === "outline" ? "outline" : "filled";
   document.documentElement.classList.toggle("icons-outline", st === "outline");
   setIconStyle(st);
-  const r = (c.accent >> 16) & 255, g = (c.accent >> 8) & 255, b = c.accent & 255;
+  const r = (accentInt >> 16) & 255, g = (accentInt >> 8) & 255, b = accentInt & 255;
   s.setProperty("--accent-rgb", `${r}, ${g}, ${b}`);
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (meta) meta.content = baseHex;
-  updateFavicon(c.accent);
+  updateFavicon(accentInt);
 }
 
 /** Dark tile in the accent's hue (Liked Songs, Downloads covers): theme.rs accent_tile. */

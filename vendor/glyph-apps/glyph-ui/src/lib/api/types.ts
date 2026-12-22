@@ -855,9 +855,27 @@ export interface Config {
   notifications?: NotificationsConfig;
   /** Settings groups this device keeps for itself instead of syncing (Settings > Account > Devices). */
   sync?: { local: string[] };
-  ui: { wheel_seek_s: number; wheel_volume_pct: number; np_download: boolean; np_lyrics: boolean; np_lyric_line?: boolean; np_cover_color?: boolean; np_cover_bg?: boolean; np_bg?: "cover" | "artist" | "off" | ""; list_glow?: boolean; shake_feedback?: boolean; keys: Record<string, string>; reveal_downloads: boolean; text_scale: number; recommendations?: boolean; zen?: boolean; reduce_motion?: boolean; font?: "figtree" | "onest" | "inter"; icon_style?: "filled" | "outline"; ui_style_notice_seen?: boolean; sidebar_side?: "left" | "right" | ""; player_position?: "bottom" | "top" | "" };
+  ui: { wheel_seek_s: number; wheel_volume_pct: number; np_download: boolean; np_lyrics: boolean; np_lyric_line?: boolean; np_cover_color?: boolean; np_cover_bg?: boolean; np_bg?: "cover" | "artist" | "off" | ""; list_glow?: boolean; shake_feedback?: boolean; keys: Record<string, string>; reveal_downloads: boolean; text_scale: number; recommendations?: boolean; zen?: boolean; reduce_motion?: boolean; font?: "figtree" | "onest" | "inter"; icon_style?: "filled" | "outline"; ui_style_notice_seen?: boolean; sidebar_side?: "left" | "right" | ""; player_position?: "bottom" | "top" | ""; customize?: GlyphCustomize };
   local: { folders: string[]; shortcuts?: LocalShortcut[] };
   [k: string]: unknown;
+}
+
+/** Built-in customization studio state (Settings, Appearance, Customize). */
+export interface GlyphCustomize {
+  accent?: string;
+  bg?: string;
+  ink?: "auto" | "light" | "dark";
+  panelAlpha?: number;
+  blur?: number;
+  borderAlpha?: number;
+  radius?: number;
+  radii?: Record<string, number>;
+  spacing?: number;
+  fontWeight?: number;
+  letterSpacing?: number;
+  playerStyle?: "flush" | "floating" | "glass";
+  css?: string;
+  preset?: string;
 }
 
 export interface Snapshot {

@@ -30,6 +30,7 @@
   import { motion, setMotion, type MotionPref } from "../ui.svelte";
 
   import HomeSettings from "./HomeSettings.svelte";
+  import CustomizeStudio from "./CustomizeStudio.svelte";
   import { playerAt, sideRight } from "../layout.svelte";
   import { pins, setPinned } from "../shell/indicators.svelte";
   import { setVideoBeta, videoBeta } from "../video-beta.svelte";
@@ -72,6 +73,8 @@
 {#if sub === 1}
   <HomeSettings />
 {:else if sub === 2}
+  <CustomizeStudio />
+{:else if sub === 3}
   <div class="col">
     <Rows>
       <Row label={t("sp.video")} info={t("sp.video.desc")}>

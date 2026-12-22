@@ -8,6 +8,7 @@ import { usePlayerStore, playerEngine } from "@/features/player";
 import { useWindowAnimationStore } from "@/shared/ui/WindowAnimationContainer";
 import { useLyricsStore } from "@/features/lyrics";
 import { useAppearanceStore } from "@/features/settings/store/appearanceStore";
+import { useGlyphCustomizeStore } from "./customize-store";
 import { api, toClientTrack, type ApiSearchItem } from "@/shared/api";
 
 import {
@@ -147,6 +148,7 @@ function glyphConfig(): AnyRecord {
       sidebar_side: appearance.sidebarPosition === "right" ? "right" : "left",
       player_position:
         appearance.playerBarPosition === "top" ? "top" : "bottom",
+      customize: useGlyphCustomizeStore.getState().customize,
     },
     local: { folders: [] },
   };
@@ -876,6 +878,10 @@ export async function handleGlyphCall(
     // ---- config ----
     case "set_config": {
       const config = args.config as AnyRecord | undefined;
+      const ui = config?.ui as AnyRecord | undefined;
+      if (ui && "customize" in ui) {
+        useGlyphCustomizeStore.getState().setCustomize(ui.customize);
+      }
       if (config?.audio && typeof config.audio === "object") {
         const audio = config.audio as AnyRecord;
         if (typeof audio.eq_enabled === "boolean")

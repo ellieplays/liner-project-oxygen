@@ -370,7 +370,7 @@ export function applyLooks(looks: PluginLook[], performanceMode = false) {
   }
   const side = looks.find((l) => l.sidebar_position === "left" || l.sidebar_position === "right")?.sidebar_position;
   setLayouts(areas, side === "right", looks.find((l) => l.shell)?.shell);
-  const sheets = looks.filter((l) => l.css.trim() && safe(l.css));
+  const sheets = looks.filter((l) => l.css.trim() && safeSkinCss(l.css));
   // Other themes and the built-in player also use ::before for decoration.
   const active = sheets.some((l) => l.plugin === "jolly");
   if (jollySnow && !active) clearSnow();
@@ -400,7 +400,7 @@ export function applyLooks(looks: PluginLook[], performanceMode = false) {
 }
 
 /** Last check before the sheet goes in: url() only with inlined data, nothing else that loads, balanced braces. */
-function safe(css: string): boolean {
+export function safeSkinCss(css: string): boolean {
   const low = css.toLowerCase();
   if (["@import", "image-set(", "image(", "src(", "element(", "expression(", "javascript:", "\\", "<"].some((b) => low.includes(b))) return false;
   for (let i = low.indexOf("url("); i >= 0; i = low.indexOf("url(", i + 4)) {
