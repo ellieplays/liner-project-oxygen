@@ -851,12 +851,15 @@ export async function handleGlyphCall(
 
     // ---- lyrics ----
     case "lyrics": {
-      // Never restart playback from a lyrics read. The host engine fetches
-      // lyrics automatically when the current track changes, and the store
-      // listener in attachGlyphBridge pushes updates. (This used to call
-      // playTrack here, which aborted the in-flight stream load on every
-      // Glyph track change whose lyrics had not landed yet, leaving the
-      // guest stuck on loading.)
+      // Never restart playback from a lyrics read, and never hand back
+      // another track's lyrics: the guest keys lyrics by title|artist, so
+      // returning the previous track's store lyrics here left it showing
+      // the old song's words for the new one. The host engine fetches
+      // lyrics automatically on track change; the store listener pushes
+      // them under the guest key once they land.
+      const track = fromGlyphTrack(args.track as AnyRecord);
+      const store = useLyricsStore.getState();
+      if (!track || store.currentLyricsTrackId !== track.id) return null;
       return glyphLyricsFromStore();
     }
     case "lyrics_offset": {
@@ -1203,9 +1206,19 @@ export function attachGlyphBridge(getTarget: () => Window | null): () => void {
     ]);
     if (sig === lastLyricsSig) return;
     lastLyricsSig = sig;
+    // The guest keys lyrics by its own trackKey (title|artist), not by
+    // host track id, and only accepts updates matching its current key.
+    // Emit under the current track's guest key, and only carry payload
+    // lyrics once they belong to that track.
+    const current = usePlayerStore.getState().currentTrack;
+    const guestKey = current
+      ? `${current.title.trim().toLowerCase()}|${(current.artists ?? "").trim().toLowerCase()}`
+      : key;
+    const freshForCurrent =
+      current !== null && state.currentLyricsTrackId === current.id;
     emitEvent("lyrics", {
-      key,
-      lyrics: state.lyricsLoading ? null : payload,
+      key: guestKey,
+      lyrics: state.lyricsLoading || !freshForCurrent ? null : payload,
       loading: state.lyricsLoading,
     });
   });
