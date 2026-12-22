@@ -531,6 +531,8 @@
 "sp.appearance.mini.card" = "Scheda"
 "sp.appearance.theme" = "Tema colore"
 "sp.appearance.theme.desc" = "Colore d’accento e sfondo finché nessun brano porta i propri colori."
+"sp.gaming.title" = "Modalità gioco"
+"sp.gaming.desc" = "Migliori prestazioni in gioco: modalità prestazioni attiva, effetti e animazione di avvio disattivati, limitazione in background attiva."
 "sp.customize.bgbuilder" = "Crea sfondo"
 "sp.customize.bgbuilder.desc" = "Crea il tuo sfondo: una sfumatura, un indirizzo immagine o un motivo."
 "sp.customize.bgmode" = "Tipo di sfondo"

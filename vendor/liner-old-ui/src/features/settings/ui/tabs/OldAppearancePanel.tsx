@@ -264,6 +264,18 @@ export function OldAppearancePanel({ searchQuery }: { searchQuery?: string }) {
           }
         />
         <SettingRow
+          title="Gaming mode"
+          description="For when a game needs every frame: animations, glass blur and glow effects off, intro skipped."
+          searchQuery={searchQuery}
+          control={
+            <ToggleSwitch
+              checked={s.gamingMode}
+              onChange={(v) => applyPatch({ gamingMode: v })}
+              ariaLabel="Gaming mode"
+            />
+          }
+        />
+        <SettingRow
           title="Motion"
           description="Reduced removes animations and transitions."
           searchQuery={searchQuery}

@@ -572,6 +572,8 @@
 "sp.appearance.mini.card" = "Card"
 "sp.appearance.theme" = "Colour theme"
 "sp.appearance.theme.desc" = "Accent colour and background while no song brings its own colours."
+"sp.gaming.title" = "Gaming mode"
+"sp.gaming.desc" = "Best performance while you play: performance mode and solid background on, effects and startup animation off, background throttling on."
 "sp.customize.bgbuilder" = "Background builder"
 "sp.customize.bgbuilder.desc" = "Build your own background: a gradient, a picture address, or a pattern."
 "sp.customize.bgmode" = "Background kind"

@@ -34,6 +34,7 @@ const letter: Variants = {
 export function IntroAnimation() {
   const { t } = useTranslation();
   const introEnabled = useAppearanceStore((state) => state.introEnabled);
+  const gamingMode = useAppearanceStore((state) => state.gamingMode);
   const reducedMotion =
     useAppearanceStore((state) => state.motion) === "reduced";
   const [osReducedMotion] = useState(
@@ -45,7 +46,7 @@ export function IntroAnimation() {
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
 
-  const skip = !introEnabled || reducedMotion || osReducedMotion;
+  const skip = !introEnabled || gamingMode || reducedMotion || osReducedMotion;
 
   useEffect(() => {
     if (skip) {

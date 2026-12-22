@@ -571,6 +571,8 @@
 "sp.appearance.mini.card" = "Karte"
 "sp.appearance.theme" = "Farbschema"
 "sp.appearance.theme.desc" = "Akzentfarbe und Hintergrund, solange kein Song eigene Farben mitbringt."
+"sp.gaming.title" = "Gaming-Modus"
+"sp.gaming.desc" = "Beste Leistung beim Spielen: Performance-Modus an, Effekte und Startanimation aus, Drosselung im Hintergrund an."
 "sp.customize.bgbuilder" = "Hintergrund bauen"
 "sp.customize.bgbuilder.desc" = "Baue deinen eigenen Hintergrund: ein Verlauf, eine Bildadresse oder ein Muster."
 "sp.customize.bgmode" = "Art des Hintergrunds"

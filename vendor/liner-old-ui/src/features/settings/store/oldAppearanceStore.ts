@@ -40,6 +40,7 @@ export interface OldAppearanceValues {
   motion: "full" | "reduced";
   customCss: string;
   introEnabled: boolean;
+  gamingMode: boolean;
   sidebarWidth: number;
   sidebarPosition: "left" | "right";
   playerBarPosition: "bottom" | "top";
@@ -72,6 +73,7 @@ export const DEFAULT_OLD_APPEARANCE: OldAppearanceValues = {
   motion: "full",
   customCss: "",
   introEnabled: true,
+  gamingMode: false,
   sidebarWidth: 56,
   sidebarPosition: "left",
   playerBarPosition: "bottom",
@@ -140,6 +142,7 @@ export function normalizeOldAppearance(input: unknown): OldAppearanceValues {
     motion: raw.motion === "reduced" ? "reduced" : "full",
     customCss: typeof raw.customCss === "string" ? raw.customCss.slice(0, 20000) : "",
     introEnabled: raw.introEnabled !== false,
+    gamingMode: raw.gamingMode === true,
     sidebarWidth: Math.round(clamp(raw.sidebarWidth, 56, 260, 56)),
     sidebarPosition: raw.sidebarPosition === "right" ? "right" : "left",
     playerBarPosition: raw.playerBarPosition === "top" ? "top" : "bottom",
@@ -209,6 +212,7 @@ export const useOldAppearanceStore = create<OldAppearanceState>()(
         motion: s.motion,
         customCss: s.customCss,
         introEnabled: s.introEnabled,
+        gamingMode: s.gamingMode,
         sidebarWidth: s.sidebarWidth,
         sidebarPosition: s.sidebarPosition,
         playerBarPosition: s.playerBarPosition,
@@ -429,9 +433,15 @@ export function applyOldAppearance(values: OldAppearanceValues): void {
       : (FONT_STACKS[values.fontId] ?? null);
   if (stack) style.setProperty("--font-sf", stack);
   else style.removeProperty("--font-sf");
-  style.setProperty("--glass-blur", `${values.glassBlur}px`);
-  if (values.motion === "reduced") root.dataset.uiMotion = "reduced";
+  style.setProperty(
+    "--glass-blur",
+    values.gamingMode ? "0px" : `${values.glassBlur}px`,
+  );
+  if (values.motion === "reduced" || values.gamingMode)
+    root.dataset.uiMotion = "reduced";
   else delete root.dataset.uiMotion;
+  if (values.gamingMode) root.dataset.gaming = "on";
+  else delete root.dataset.gaming;
   root.dataset.oldSidebarWidth = String(values.sidebarWidth);
   root.dataset.oldSidebarPosition = values.sidebarPosition;
   root.dataset.oldPlayerBarPosition = values.playerBarPosition;

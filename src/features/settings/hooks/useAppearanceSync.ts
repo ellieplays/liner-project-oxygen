@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useAppearanceStore } from "../store/appearanceStore";
 import {
   MANAGED_CSS_VARS,
@@ -34,6 +34,7 @@ export function useAppearanceSync() {
   const motion = useAppearanceStore((state) => state.motion);
   const customCss = useAppearanceStore((state) => state.customCss);
   const introEnabled = useAppearanceStore((state) => state.introEnabled);
+  const gamingMode = useAppearanceStore((state) => state.gamingMode);
   const sidebarWidth = useAppearanceStore((state) => state.sidebarWidth);
   const sidebarPosition = useAppearanceStore((state) => state.sidebarPosition);
   const playerBarPosition = useAppearanceStore(
@@ -73,6 +74,7 @@ export function useAppearanceSync() {
   );
   const glyphEnabled = useAppearanceStore((state) => state.glyphEnabled);
   const linerOldUi = useAppearanceStore((state) => state.linerOldUi);
+  const lastGamingSent = useRef<boolean | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -88,6 +90,7 @@ export function useAppearanceSync() {
       motion,
       customCss,
       introEnabled,
+      gamingMode,
       sidebarWidth,
       sidebarPosition,
       playerBarPosition,
@@ -129,6 +132,23 @@ export function useAppearanceSync() {
       delete root.dataset.uiMotion;
     }
 
+    if (gamingMode) {
+      root.dataset.gaming = "on";
+    } else {
+      delete root.dataset.gaming;
+    }
+    if (lastGamingSent.current !== gamingMode) {
+      lastGamingSent.current = gamingMode;
+      const electron = (
+        window as unknown as {
+          linerElectron?: {
+            setGamingMode?: (enabled: boolean) => Promise<boolean>;
+          };
+        }
+      ).linerElectron;
+      void electron?.setGamingMode?.(gamingMode);
+    }
+
     ensureStyleElement(CUSTOM_CSS_STYLE_ID).textContent =
       sanitizeCustomCss(customCss);
 
@@ -151,6 +171,7 @@ export function useAppearanceSync() {
     motion,
     customCss,
     introEnabled,
+    gamingMode,
     sidebarWidth,
     sidebarPosition,
     playerBarPosition,

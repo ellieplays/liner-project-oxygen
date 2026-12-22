@@ -662,6 +662,8 @@ function LayoutSection({ searchQuery }: { searchQuery?: string }) {
   const setMotion = useAppearanceStore((state) => state.setMotion);
   const introEnabled = useAppearanceStore((state) => state.introEnabled);
   const setIntroEnabled = useAppearanceStore((state) => state.setIntroEnabled);
+  const gamingMode = useAppearanceStore((state) => state.gamingMode);
+  const setGamingMode = useAppearanceStore((state) => state.setGamingMode);
 
   return (
     <SettingSection label={t("settings.studio.layout.title")}>
@@ -721,6 +723,16 @@ function LayoutSection({ searchQuery }: { searchQuery?: string }) {
             onChange={setMotion}
             ariaLabel={t("settings.studio.motion.title")}
           />
+        }
+      />
+      <SettingRow
+        title={t("settings.studio.gaming.title")}
+        description={t("settings.studio.gaming.description")}
+        titleKey="settings.studio.gaming.title"
+        descKey="settings.studio.gaming.description"
+        searchQuery={searchQuery}
+        control={
+          <ToggleSwitch checked={gamingMode} onChange={setGamingMode} />
         }
       />
       <SettingRow

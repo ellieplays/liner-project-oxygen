@@ -1141,6 +1141,10 @@
       },
       "motion_full": "Full",
       "motion_reduced": "Reduced",
+      "gaming": {
+        "title": "Gaming mode",
+        "description": "For when a game needs every frame: animations, glass blur, glow effects and the custom background off, intro skipped, window capped at 30 fps. GPU acceleration also turns off from the next start."
+      },
       "intro": {
         "title": "Intro animation",
         "description": "Play the logo animation when the app starts. Click or press any key to skip it."

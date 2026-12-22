@@ -63,6 +63,20 @@
     { value: "bottom", label: t("sp.appearance.player.bottom") },
     { value: "top", label: t("sp.appearance.player.top") },
   ]);
+  // Gaming mode: performance mode plus effects, startup animation and
+  // background throttling in one switch (Settings, Appearance, top).
+  const gaming = $derived(!!app.config.visuals.performance_mode);
+  function setGaming(on: boolean) {
+    app.setConfig((cfg) => {
+      cfg.visuals.performance_mode = on;
+      cfg.visuals.glow_shape = on ? "solid" : "";
+      if (on) {
+        cfg.visuals.ascii_effects = false;
+        cfg.visuals.startup_animation = false;
+        cfg.visuals.throttle_unfocused = true;
+      }
+    });
+  }
   const motionOptions = $derived<{ value: MotionPref; label: string }[]>([
     { value: "system", label: t("sp.appearance.motion.system") },
     { value: "reduce", label: t("sp.appearance.motion.reduce") },
@@ -100,6 +114,9 @@
       </Row>
       <Row label={t("sp.appearance.motion")} info={t("sp.appearance.motion.desc")}>
         <Segmented value={motion.pref} options={motionOptions} onpick={setMotion} />
+      </Row>
+      <Row label={t("sp.gaming.title")} info={t("sp.gaming.desc")}>
+        <Tog label={t("sp.gaming.title")} on={gaming} onchange={setGaming} />
       </Row>
     </Rows>
 

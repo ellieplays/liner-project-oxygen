@@ -52,6 +52,7 @@ interface AppearanceState extends AppearanceValues {
   setMotion: (motion: MotionMode) => void;
   setCustomCss: (css: string) => void;
   setIntroEnabled: (enabled: boolean) => void;
+  setGamingMode: (enabled: boolean) => void;
   setSidebarWidth: (value: number) => void;
   setSidebarPosition: (position: SidebarPosition) => void;
   setPlayerBarPosition: (position: PlayerBarPosition) => void;
@@ -123,6 +124,8 @@ export const useAppearanceStore = create<AppearanceState>()(
         set({ presetId: null, customCss: sanitizeCustomCss(css) }),
       setIntroEnabled: (enabled) =>
         set({ presetId: null, introEnabled: enabled }),
+      setGamingMode: (enabled) =>
+        set({ presetId: null, gamingMode: enabled }),
       setSidebarWidth: (value) =>
         set({
           presetId: null,
@@ -247,6 +250,7 @@ export const useAppearanceStore = create<AppearanceState>()(
         motion: state.motion,
         customCss: state.customCss,
         introEnabled: state.introEnabled,
+        gamingMode: state.gamingMode,
         sidebarWidth: state.sidebarWidth,
         sidebarPosition: state.sidebarPosition,
         playerBarPosition: state.playerBarPosition,

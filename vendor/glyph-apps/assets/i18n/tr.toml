@@ -531,6 +531,8 @@
 "sp.appearance.mini.card" = "Kart"
 "sp.appearance.theme" = "Renk teması"
 "sp.appearance.theme.desc" = "Bir şarkı kendi renklerini getirene kadar vurgu rengi ve arka plan."
+"sp.gaming.title" = "Oyun modu"
+"sp.gaming.desc" = "Oynarken en iyi performans: performans modu açık, efektler ve açılış animasyonu kapalı, arka plan kısıtlaması açık."
 "sp.customize.bgbuilder" = "Arka plan oluşturucu"
 "sp.customize.bgbuilder.desc" = "Kendi arka planını oluştur: bir gradyan, bir resim adresi veya bir desen."
 "sp.customize.bgmode" = "Arka plan türü"

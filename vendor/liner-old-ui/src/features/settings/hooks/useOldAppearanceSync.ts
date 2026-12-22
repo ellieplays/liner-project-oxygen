@@ -21,6 +21,7 @@ export function useOldAppearanceSync() {
   const motion = useOldAppearanceStore((s) => s.motion);
   const customCss = useOldAppearanceStore((s) => s.customCss);
   const introEnabled = useOldAppearanceStore((s) => s.introEnabled);
+  const gamingMode = useOldAppearanceStore((s) => s.gamingMode);
   const sidebarWidth = useOldAppearanceStore((s) => s.sidebarWidth);
   const sidebarPosition = useOldAppearanceStore((s) => s.sidebarPosition);
   const playerBarPosition = useOldAppearanceStore((s) => s.playerBarPosition);
@@ -54,6 +55,7 @@ export function useOldAppearanceSync() {
       motion,
       customCss,
       introEnabled,
+      gamingMode,
       sidebarWidth,
       sidebarPosition,
       playerBarPosition,
@@ -77,6 +79,7 @@ export function useOldAppearanceSync() {
       motion,
       customCss,
       introEnabled,
+      gamingMode,
       sidebarWidth,
       sidebarPosition,
       playerBarPosition,
@@ -121,7 +124,7 @@ export function useOldAppearanceSync() {
         "position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;";
       document.body.prepend(bgEl);
     }
-    if (values.customBackground) {
+    if (values.customBackground && !values.gamingMode) {
       const blur = values.customBackgroundBlur;
       bgEl.innerHTML = `<img src="${values.customBackground}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;${blur > 0 ? `filter:blur(${blur}px) saturate(1.15);transform:scale(1.12);` : ""}" /><div style="position:absolute;inset:0;background:rgba(0,0,0,0.25);"></div>`;
       bgEl.style.display = "";

@@ -125,6 +125,17 @@ export function sanitizeGlyphCustomize(value: unknown): GlyphCustomizeState {
 interface GlyphCustomizeStore {
   customize: GlyphCustomizeState;
   setCustomize: (value: unknown) => void;
+  /** Glyph visuals flags the gaming mode toggle drives (host-persisted). */
+  performanceMode: boolean;
+  asciiEffects: boolean;
+  startupAnimation: boolean;
+  throttleUnfocused: boolean;
+  setGlyphVisuals: (patch: Partial<
+    Pick<
+      GlyphCustomizeStore,
+      "performanceMode" | "asciiEffects" | "startupAnimation" | "throttleUnfocused"
+    >
+  >) => void;
 }
 
 export const useGlyphCustomizeStore = create<GlyphCustomizeStore>()(
@@ -133,16 +144,37 @@ export const useGlyphCustomizeStore = create<GlyphCustomizeStore>()(
       customize: {},
       setCustomize: (value) =>
         set({ customize: sanitizeGlyphCustomize(value) }),
+      performanceMode: false,
+      asciiEffects: true,
+      startupAnimation: false,
+      throttleUnfocused: true,
+      setGlyphVisuals: (patch) => set(patch),
     }),
     {
       name: "liner_glyph_customize_v1",
       storage: createJSONStorage(() => debouncedStorage),
-      partialize: (state) => ({ customize: state.customize }),
+      partialize: (state) => ({
+        customize: state.customize,
+        performanceMode: state.performanceMode,
+        asciiEffects: state.asciiEffects,
+        startupAnimation: state.startupAnimation,
+        throttleUnfocused: state.throttleUnfocused,
+      }),
       merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as { customize?: unknown };
+        const saved = (persisted ?? {}) as {
+          customize?: unknown;
+          performanceMode?: unknown;
+          asciiEffects?: unknown;
+          startupAnimation?: unknown;
+          throttleUnfocused?: unknown;
+        };
         return {
           ...current,
           customize: sanitizeGlyphCustomize(saved.customize),
+          performanceMode: saved.performanceMode === true,
+          asciiEffects: saved.asciiEffects !== false,
+          startupAnimation: saved.startupAnimation === true,
+          throttleUnfocused: saved.throttleUnfocused !== false,
         };
       },
     },

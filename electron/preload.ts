@@ -74,6 +74,7 @@ export interface LinerElectronApi {
   isFullScreen: () => Promise<boolean>;
   getRememberWindowBounds: () => Promise<boolean>;
   setRememberWindowBounds: (enabled: boolean) => Promise<boolean>;
+  setGamingMode: (enabled: boolean) => Promise<boolean>;
   onWindowStateChange: (cb: (state: WindowState) => void) => () => void;
   onWindowRestored?: (cb: () => void) => () => void;
   onWindowMinimized?: (cb: () => void) => () => void;
@@ -276,6 +277,7 @@ const api: LinerElectronApi = {
     ipcRenderer.invoke("window:get-remember-bounds"),
   setRememberWindowBounds: (enabled) =>
     ipcRenderer.invoke("window:set-remember-bounds", enabled),
+  setGamingMode: (enabled) => ipcRenderer.invoke("gaming:set-mode", enabled),
   onWindowStateChange: (cb) => {
     const listener = (_event: unknown, state: WindowState) => cb(state);
     ipcRenderer.on("window:state-changed", listener);

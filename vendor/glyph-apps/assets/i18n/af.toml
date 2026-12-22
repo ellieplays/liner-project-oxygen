@@ -544,6 +544,8 @@
 "sp.appearance.mini.card" = "Kaart"
 "sp.appearance.theme" = "Kleurtema"
 "sp.appearance.theme.desc" = "Aksentkleur en agtergrond terwyl geen liedjie sy eie kleure bring nie."
+"sp.gaming.title" = "Speelmodus"
+"sp.gaming.desc" = "Beste prestasie terwyl jy speel: prestasiemodus aan, effekte en opstartanimasie af, agtergrondbeperking aan."
 "sp.customize.bgbuilder" = "Agtergrondbouer"
 "sp.customize.bgbuilder.desc" = "Bou jou eie agtergrond: 'n gradiënt, 'n beeldadres of 'n patroon."
 "sp.customize.bgmode" = "Agtergrondsoort"

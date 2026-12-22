@@ -59,6 +59,7 @@ function glyphConfig(): AnyRecord {
   const player = usePlayerStore.getState();
   const appearance = useAppearanceStore.getState();
   const backgrounds = useGlyphBackgroundsStore.getState();
+  const glyphVisuals = useGlyphCustomizeStore.getState();
   return {
     server_url: "",
     language: "",
@@ -75,12 +76,12 @@ function glyphConfig(): AnyRecord {
       intensity: 0.8,
       music_reactivity: 1,
       ascii_covers: false,
-      startup_animation: false,
-      ascii_effects: true,
+      startup_animation: glyphVisuals.startupAnimation,
+      ascii_effects: glyphVisuals.asciiEffects,
       theme: "glyph",
-      throttle_unfocused: true,
+      throttle_unfocused: glyphVisuals.throttleUnfocused,
       glow_shape: "",
-      performance_mode: false,
+      performance_mode: glyphVisuals.performanceMode,
       render_mode: "",
       gpu_blocked: false,
       bg_image: backgrounds.items.some((it) => it.id === backgrounds.selected)
@@ -913,6 +914,24 @@ export async function handleGlyphCall(
       }
       const visuals = config?.visuals as AnyRecord | undefined;
       if (visuals && typeof visuals === "object") {
+        const gv = useGlyphCustomizeStore.getState();
+        if (typeof visuals.performance_mode === "boolean") {
+          gv.setGlyphVisuals({ performanceMode: visuals.performance_mode });
+          const electron = (
+            window as unknown as {
+              linerElectron?: {
+                setGamingMode?: (enabled: boolean) => Promise<boolean>;
+              };
+            }
+          ).linerElectron;
+          void electron?.setGamingMode?.(visuals.performance_mode);
+        }
+        if (typeof visuals.ascii_effects === "boolean")
+          gv.setGlyphVisuals({ asciiEffects: visuals.ascii_effects });
+        if (typeof visuals.startup_animation === "boolean")
+          gv.setGlyphVisuals({ startupAnimation: visuals.startup_animation });
+        if (typeof visuals.throttle_unfocused === "boolean")
+          gv.setGlyphVisuals({ throttleUnfocused: visuals.throttle_unfocused });
         const bg = useGlyphBackgroundsStore.getState();
         if (typeof visuals.bg_image === "string") bg.setSelected(visuals.bg_image);
         if (typeof visuals.bg_dim === "number") bg.setDim(visuals.bg_dim);

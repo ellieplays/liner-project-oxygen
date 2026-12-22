@@ -396,6 +396,10 @@ img.img-in-flat { animation: img-in .3s ease-out both; }
 html.perf *, html.perf *::before, html.perf *::after {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
 }
 html.perf .bg.blurred, html.perf .root.dim { filter: brightness(.55) !important; }
 /* Keep the user's own background blur (Settings > Appearance) when a dialog dims it. */

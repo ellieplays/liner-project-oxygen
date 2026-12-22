@@ -531,6 +531,8 @@
 "sp.appearance.mini.card" = "Cartão"
 "sp.appearance.theme" = "Tema de cores"
 "sp.appearance.theme.desc" = "Cor de destaque e fundo enquanto nenhuma música traz suas próprias cores."
+"sp.gaming.title" = "Modo de jogo"
+"sp.gaming.desc" = "Melhor desempenho durante o jogo: modo de desempenho ativado, efeitos e animação de início desativados, limitação em segundo plano ativada."
 "sp.customize.bgbuilder" = "Criador de fundo"
 "sp.customize.bgbuilder.desc" = "Crie o seu próprio fundo: um gradiente, um endereço de imagem ou um padrão."
 "sp.customize.bgmode" = "Tipo de fundo"

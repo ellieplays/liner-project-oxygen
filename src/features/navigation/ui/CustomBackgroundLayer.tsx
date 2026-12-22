@@ -11,7 +11,8 @@ import { useAppearanceStore } from "@/features/settings/store/appearanceStore";
 export function CustomBackgroundLayer() {
   const src = useAppearanceStore((state) => state.customBackground);
   const blur = useAppearanceStore((state) => state.customBackgroundBlur);
-  if (!src) return null;
+  const gamingMode = useAppearanceStore((state) => state.gamingMode);
+  if (!src || gamingMode) return null;
 
   const scaled = blur > 0;
   return (

@@ -531,6 +531,8 @@
 "sp.appearance.mini.card" = "Karta"
 "sp.appearance.theme" = "Motyw kolorystyczny"
 "sp.appearance.theme.desc" = "Kolor akcentu i tło, dopóki utwór nie wniesie własnych kolorów."
+"sp.gaming.title" = "Tryb gracza"
+"sp.gaming.desc" = "Najlepsza wydajność podczas grania: tryb wydajności włączony, efekty i animacja startowa wyłączone, ograniczanie w tle włączone."
 "sp.customize.bgbuilder" = "Kreator tła"
 "sp.customize.bgbuilder.desc" = "Zbuduj własne tło: gradient, adres obrazu lub wzór."
 "sp.customize.bgmode" = "Rodzaj tła"

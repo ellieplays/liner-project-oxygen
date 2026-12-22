@@ -154,6 +154,37 @@ function getWindowStateStore() {
   return windowStateStore;
 }
 
+// Gaming mode (renderer toggles in all three UIs): the window repaints at
+// most 30 fps, and when the flag was already on at launch the GPU is not
+// handed to Electron at all, so the game gets the whole machine.
+function gamingFlagPath() {
+  return path.join(app.getPath("userData"), "liner-gaming.json");
+}
+
+function readGamingFlag(): boolean {
+  try {
+    return (
+      (JSON.parse(fs.readFileSync(gamingFlagPath(), "utf8")) as { enabled?: unknown })
+        .enabled === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+let gamingMode = readGamingFlag();
+if (gamingMode) app.disableHardwareAcceleration();
+
+function applyGamingFrameRate() {
+  for (const win of BrowserWindow.getAllWindows()) {
+    try {
+      win.webContents.setFrameRate(gamingMode ? 30 : 0);
+    } catch {
+      // frame rate control is best-effort only
+    }
+  }
+}
+
 function mainWindowSnapshot(): WindowSnapshot | null {
   if (!mainWindow || mainWindow.isDestroyed()) return null;
   return {
@@ -299,6 +330,14 @@ function createWindow() {
       webSecurity: true,
     },
   });
+
+  if (gamingMode) {
+    try {
+      mainWindow.webContents.setFrameRate(30);
+    } catch {
+      // frame rate control is best-effort only
+    }
+  }
 
   // the custom window controls replace the native traffic lights
   if (process.platform === "darwin")
@@ -689,6 +728,21 @@ if (!gotTheLock) {
         remember ? mainWindowSnapshot() : null,
       );
       return remember;
+    });
+
+    handleTrusted("gaming:set-mode", (_event, enabled: unknown) => {
+      gamingMode = enabled === true;
+      try {
+        fs.writeFileSync(
+          gamingFlagPath(),
+          JSON.stringify({ enabled: gamingMode }),
+          "utf8",
+        );
+      } catch {
+        // the flag only steers the next launch; losing it is not fatal
+      }
+      applyGamingFrameRate();
+      return gamingMode;
     });
 
     handleTrusted("app:get-version", () => {

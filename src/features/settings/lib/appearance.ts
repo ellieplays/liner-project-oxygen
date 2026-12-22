@@ -47,6 +47,8 @@ export interface AppearanceValues {
   customCss: string;
   /** Startup intro animation (src/app/IntroAnimation.tsx). */
   introEnabled: boolean;
+  /** Gaming mode: animations, glass blur and glow effects off, intro skipped. */
+  gamingMode: boolean;
   /** Sidebar rail width in px; labels appear at >= 120. */
   sidebarWidth: number;
   sidebarPosition: SidebarPosition;
@@ -101,6 +103,7 @@ export const DEFAULT_APPEARANCE_VALUES: AppearanceValues = {
   motion: "full",
   customCss: "",
   introEnabled: true,
+  gamingMode: false,
   sidebarWidth: 56,
   sidebarPosition: "left",
   playerBarPosition: "bottom",
@@ -420,6 +423,10 @@ export function normalizeAppearanceValues(input: unknown): AppearanceValues {
       typeof raw.introEnabled === "boolean"
         ? raw.introEnabled
         : DEFAULT_APPEARANCE_VALUES.introEnabled,
+    gamingMode:
+      typeof raw.gamingMode === "boolean"
+        ? raw.gamingMode
+        : DEFAULT_APPEARANCE_VALUES.gamingMode,
     sidebarWidth: Math.round(clampNumber(raw.sidebarWidth, 56, 260, 56)),
     sidebarPosition: raw.sidebarPosition === "right" ? "right" : "left",
     playerBarPosition: raw.playerBarPosition === "top" ? "top" : "bottom",
