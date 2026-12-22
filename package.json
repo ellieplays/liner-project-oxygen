@@ -1,6 +1,6 @@
 {
   "name": "@liner/client",
-  "version": "2.2.5",
+  "version": "2.2.7",
   "type": "module",
   "private": true,
   "description": "Liner Music Player",
