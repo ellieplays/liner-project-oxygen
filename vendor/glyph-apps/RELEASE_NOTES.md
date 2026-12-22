@@ -1,6 +1,7 @@
 # Glyph Unreleased
 
 - New: the customization studio in Settings > Appearance > Customize. Built-in presets (Midnight, Neon Arcade, Ember Lounge, Ocean Glass, Paper Light, Mono Square), custom accent and background colours, text tone, panel opacity and blur, border strength, corner roundness for the whole interface or one part at a time (covers, buttons, fields, cards, menus, dialogs, player), spacing, text weight and letter spacing, a floating or glass player bar, your own CSS, and share codes to copy or import a look.
+- New: the background builder at the top of the customization studio. Build your own background from a gradient (two colours and an angle), a picture address (fill, fit or tile), or a pattern (dots, grid, lines or checker), with dim and blur. Own pictures picked in Appearance > Background now also work when Glyph runs inside Oxygen.
 
 ## Glyph 0.20.5 - 2026-12-18
 

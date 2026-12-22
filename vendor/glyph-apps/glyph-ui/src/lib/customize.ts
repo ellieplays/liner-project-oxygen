@@ -22,6 +22,14 @@ function hex(v: unknown): string | undefined {
   return typeof v === "string" && HEX.test(v.trim()) ? v.trim().toLowerCase() : undefined;
 }
 
+/** A picture address for the background builder: http, https or a data image, nothing with quotes or spaces. */
+export function cleanBgUrl(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const s = v.trim();
+  if (!s || s.length > 262144 || /["<>\s\\]/.test(s)) return undefined;
+  return /^https?:\/\//i.test(s) || /^data:image\//i.test(s) ? s : undefined;
+}
+
 /** Keeps only known fields, clamped to their ranges. Unknown input gives {}. */
 export function sanitizeCustomize(input: unknown): GlyphCustomize {
   if (!input || typeof input !== "object") return {};
@@ -57,6 +65,25 @@ export function sanitizeCustomize(input: unknown): GlyphCustomize {
   if (c.playerStyle === "floating" || c.playerStyle === "glass") out.playerStyle = c.playerStyle;
   if (typeof c.css === "string" && c.css.trim() && c.css.length <= CUSTOMIZE_CSS_MAX && safeSkinCss(c.css)) out.css = c.css;
   if (typeof c.preset === "string" && c.preset && c.preset.length <= 40) out.preset = c.preset;
+  if (c.bgMode === "gradient" || c.bgMode === "image" || c.bgMode === "pattern") out.bgMode = c.bgMode;
+  const bgFrom = hex(c.bgFrom);
+  if (bgFrom) out.bgFrom = bgFrom;
+  const bgTo = hex(c.bgTo);
+  if (bgTo) out.bgTo = bgTo;
+  const bgAngle = num(c.bgAngle, 0, 360);
+  if (bgAngle !== undefined) out.bgAngle = Math.round(bgAngle);
+  const bgUrl = cleanBgUrl(c.bgUrl);
+  if (bgUrl) out.bgUrl = bgUrl;
+  if (c.bgFit === "cover" || c.bgFit === "contain" || c.bgFit === "tile") out.bgFit = c.bgFit;
+  if (c.bgPattern === "dots" || c.bgPattern === "grid" || c.bgPattern === "lines" || c.bgPattern === "checker") out.bgPattern = c.bgPattern;
+  const bgPatternColor = hex(c.bgPatternColor);
+  if (bgPatternColor) out.bgPatternColor = bgPatternColor;
+  const bgPatternScale = num(c.bgPatternScale, 12, 96);
+  if (bgPatternScale !== undefined) out.bgPatternScale = Math.round(bgPatternScale);
+  const bgDim = num(c.bgDim, 0, 0.9);
+  if (bgDim !== undefined) out.bgDim = bgDim;
+  const bgBlur = num(c.bgBlur, 0, 1);
+  if (bgBlur !== undefined) out.bgBlur = bgBlur;
   return out;
 }
 
@@ -135,6 +162,72 @@ export function builtInLook(c: GlyphCustomize | undefined): PluginLook | null {
     spacing: clean.spacing ?? null,
     css,
   };
+}
+
+export interface BgBuilderStyle {
+  image: string;
+  size: string;
+  repeat: string;
+  position: string;
+}
+
+/** The background builder's layer (Background.svelte and the studio
+ *  preview), or null when no builder background is set. */
+export function bgBuilderStyle(c: GlyphCustomize | undefined, baseHex: string, accentHex: string): BgBuilderStyle | null {
+  const clean = sanitizeCustomize(c);
+  if (clean.bgMode === "gradient") {
+    const from = clean.bgFrom ?? accentHex;
+    const to = clean.bgTo ?? baseHex;
+    const angle = Math.round(clean.bgAngle ?? 135);
+    return { image: `linear-gradient(${angle}deg, ${from}, ${to})`, size: "100% 100%", repeat: "no-repeat", position: "center" };
+  }
+  if (clean.bgMode === "image") {
+    if (!clean.bgUrl) return null;
+    const fit = clean.bgFit ?? "cover";
+    return {
+      image: `url("${clean.bgUrl}")`,
+      size: fit === "contain" ? "contain" : fit === "tile" ? "auto" : "cover",
+      repeat: fit === "tile" ? "repeat" : "no-repeat",
+      position: "center",
+    };
+  }
+  if (clean.bgMode === "pattern") {
+    const col = clean.bgPatternColor ?? accentHex;
+    const s = Math.round(clean.bgPatternScale ?? 28);
+    const base = `linear-gradient(${baseHex}, ${baseHex})`;
+    const kind = clean.bgPattern ?? "dots";
+    if (kind === "grid") {
+      return {
+        image: `linear-gradient(${col} 1.5px, transparent 1.5px), linear-gradient(90deg, ${col} 1.5px, transparent 1.5px), ${base}`,
+        size: `${s}px ${s}px, ${s}px ${s}px, 100% 100%`,
+        repeat: "repeat, repeat, no-repeat",
+        position: "0 0, 0 0, center",
+      };
+    }
+    if (kind === "lines") {
+      return {
+        image: `repeating-linear-gradient(45deg, ${col} 0 2px, transparent 2px ${s}px), ${base}`,
+        size: "100% 100%, 100% 100%",
+        repeat: "repeat, no-repeat",
+        position: "center",
+      };
+    }
+    if (kind === "checker") {
+      return {
+        image: `conic-gradient(${col} 25%, ${baseHex} 0 50%, ${col} 0 75%, ${baseHex} 0)`,
+        size: `${s}px ${s}px`,
+        repeat: "repeat",
+        position: "center",
+      };
+    }
+    return {
+      image: `radial-gradient(circle, ${col} 1.6px, transparent 1.7px), ${base}`,
+      size: `${s}px ${s}px, 100% 100%`,
+      repeat: "repeat, no-repeat",
+      position: "0 0, center",
+    };
+  }
+  return null;
 }
 
 export interface CustomizePreset {

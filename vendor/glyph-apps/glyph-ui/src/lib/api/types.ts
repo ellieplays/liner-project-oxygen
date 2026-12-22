@@ -876,6 +876,18 @@ export interface GlyphCustomize {
   playerStyle?: "flush" | "floating" | "glass";
   css?: string;
   preset?: string;
+  /** Background builder (Customize studio): gradient, picture address or pattern. */
+  bgMode?: "gradient" | "image" | "pattern";
+  bgFrom?: string;
+  bgTo?: string;
+  bgAngle?: number;
+  bgUrl?: string;
+  bgFit?: "cover" | "contain" | "tile";
+  bgPattern?: "dots" | "grid" | "lines" | "checker";
+  bgPatternColor?: string;
+  bgPatternScale?: number;
+  bgDim?: number;
+  bgBlur?: number;
 }
 
 export interface Snapshot {

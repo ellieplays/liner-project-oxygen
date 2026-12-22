@@ -9,6 +9,7 @@ import { useWindowAnimationStore } from "@/shared/ui/WindowAnimationContainer";
 import { useLyricsStore } from "@/features/lyrics";
 import { useAppearanceStore } from "@/features/settings/store/appearanceStore";
 import { useGlyphCustomizeStore } from "./customize-store";
+import { useGlyphBackgroundsStore } from "./backgrounds-store";
 import { api, toClientTrack, type ApiSearchItem } from "@/shared/api";
 
 import {
@@ -31,9 +32,33 @@ function wire<T>(v: T): T {
   return v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T);
 }
 
+/** The guest sends prepared backgrounds as raw base64 with no type; sniff the header bytes. */
+function sniffBackground(data: string): { url: string; kind: "image" | "video" } {
+  if (data.startsWith("data:")) {
+    const mime = data.slice(5, data.indexOf(";"));
+    return { url: data, kind: mime.startsWith("video") ? "video" : "image" };
+  }
+  const head = data.slice(0, 32);
+  let mime = "image/png";
+  let kind: "image" | "video" = "image";
+  if (head.startsWith("/9j/")) mime = "image/jpeg";
+  else if (head.startsWith("iVBOR")) mime = "image/png";
+  else if (head.startsWith("R0lGOD")) mime = "image/gif";
+  else if (head.startsWith("UklGR")) mime = "image/webp";
+  else if (head.startsWith("GkXf")) {
+    mime = "video/webm";
+    kind = "video";
+  } else if (head.slice(0, 16).includes("ZnR5c")) {
+    mime = "video/mp4";
+    kind = "video";
+  }
+  return { url: `data:${mime};base64,${data}`, kind };
+}
+
 function glyphConfig(): AnyRecord {
   const player = usePlayerStore.getState();
   const appearance = useAppearanceStore.getState();
+  const backgrounds = useGlyphBackgroundsStore.getState();
   return {
     server_url: "",
     language: "",
@@ -58,8 +83,12 @@ function glyphConfig(): AnyRecord {
       performance_mode: false,
       render_mode: "",
       gpu_blocked: false,
-      bg_image: appearance.customBackground || undefined,
-      bg_blur: appearance.customBackgroundBlur,
+      bg_image: backgrounds.items.some((it) => it.id === backgrounds.selected)
+        ? backgrounds.selected
+        : appearance.customBackground || undefined,
+      bg_dim: backgrounds.dim,
+      bg_blur: backgrounds.blur,
+      contrast: backgrounds.contrast || undefined,
     },
     updates: {
       repo: "glyphmusic/apps",
@@ -882,6 +911,14 @@ export async function handleGlyphCall(
       if (ui && "customize" in ui) {
         useGlyphCustomizeStore.getState().setCustomize(ui.customize);
       }
+      const visuals = config?.visuals as AnyRecord | undefined;
+      if (visuals && typeof visuals === "object") {
+        const bg = useGlyphBackgroundsStore.getState();
+        if (typeof visuals.bg_image === "string") bg.setSelected(visuals.bg_image);
+        if (typeof visuals.bg_dim === "number") bg.setDim(visuals.bg_dim);
+        if (typeof visuals.bg_blur === "number") bg.setBlur(visuals.bg_blur);
+        if (typeof visuals.contrast === "string") bg.setContrast(visuals.contrast);
+      }
       if (config?.audio && typeof config.audio === "object") {
         const audio = config.audio as AnyRecord;
         if (typeof audio.eq_enabled === "boolean")
@@ -897,6 +934,22 @@ export async function handleGlyphCall(
           playerEngine.setRepeat(p.repeat);
         }
       }
+      return undefined;
+    }
+
+    // ---- backgrounds (own pictures, Background.svelte) ----
+    case "backgrounds_list":
+      return { items: useGlyphBackgroundsStore.getState().items };
+    case "background_add": {
+      const data = String(args.data ?? "");
+      if (!data) throw new Error("background_add: empty data");
+      const { url, kind } = sniffBackground(data);
+      const id = useGlyphBackgroundsStore.getState().addItem(url, kind);
+      if (!id) throw new Error("background_add: storage full");
+      return id;
+    }
+    case "background_remove": {
+      useGlyphBackgroundsStore.getState().removeItem(String(args.id ?? ""));
       return undefined;
     }
 

@@ -8,7 +8,8 @@
   import { Glow, canBlurField, paletteFromImage, paletteFromSeed, presetFromSeed, hex, type GlowShape, type Palette, type RenderMode } from "../glow";
   import { app } from "../state.svelte";
   import { phone } from "../compact/cstate.svelte";
-  import { THEMES, solidBase, themeColors } from "../theme";
+  import { THEMES, css, solidBase, themeColors } from "../theme";
+  import { bgBuilderStyle, sanitizeCustomize } from "../customize";
   import { backend } from "../api/backend";
   import { trackKey } from "../api/types";
   import { fx, setGlow, setContrastMode } from "../ui.svelte";
@@ -35,13 +36,27 @@
   });
   const picItem = $derived(picId ? bgItem(picId) : null);
   const picUrl = $derived(picItem?.url ?? null);
+  // The customization studio's background builder (customize.ts): a
+  // gradient, a picture address or a pattern, drawn like a picked picture.
+  const cz = $derived(sanitizeCustomize(app.config?.ui.customize));
+  const customStyle = $derived(
+    app.config
+      ? bgBuilderStyle(cz, css(solidBase(app.config.visuals)), css(themeColors(app.config.visuals.theme).accent))
+      : null,
+  );
+  const customImgUrl = $derived(cz.bgMode === "image" ? (cz.bgUrl ?? null) : null);
+  const effPicUrl = $derived(picUrl ?? customImgUrl);
+  const customDim = $derived(Math.min(0.9, Math.max(0, cz.bgDim ?? app.config?.visuals.bg_dim ?? 0.35)));
+  const customBlur = $derived(Math.min(1, Math.max(0, cz.bgBlur ?? app.config?.visuals.bg_blur ?? 0.4)));
+  const customBlurPx = $derived(Math.round(customBlur * 40));
+  const customBlurScale = $derived(1 + customBlur * 0.08);
   const picIsVideo = $derived(isVideoBg(picItem));
   const picDim = $derived(Math.min(0.9, Math.max(0, app.config?.visuals.bg_dim ?? 0.35)));
   const bgBlur = $derived(Math.min(1, Math.max(0, app.config?.visuals.bg_blur ?? 0.4)));
   const bgBlurPx = $derived(Math.round(bgBlur * 40));
   const blurField = $derived(!app.compact && canBlurField(bgBlurPx));
   const bgBlurScale = $derived(bgBlur > 0 ? 1 + bgBlur * 0.08 : 1);
-  const solid = $derived(!app.config || app.config.visuals.glow_shape === "solid" || !!picUrl);
+  const solid = $derived(!app.config || app.config.visuals.glow_shape === "solid" || !!picUrl || !!customStyle);
   // Settings > Appearance > Animations. A canvas keeps the kind of drawing it
   // started with, so a switch brings new canvases (the {#key} below). A
   // graphics card that failed here stays off (`gpu_blocked`).
@@ -76,7 +91,7 @@
   // crosses the WCAG dark-vs-light contrast midpoint (~0.45 sRGB / ~0.22 linear).
   let picLuma = $state<number | null>(null);
   $effect(() => {
-    const u = picUrl;
+    const u = effPicUrl;
     const isVid = picIsVideo;
     picLuma = null;
     if (!u) return;
@@ -89,8 +104,8 @@
     const srgb = Math.min(1, Math.max(0, picLuma * (1 - picDim)));
     return srgb <= 0.04045 ? srgb / 12.92 : Math.pow((srgb + 0.055) / 1.055, 2.4);
   });
-  const staticInk = $derived(picUrl ? effectivePicLin > 0.22 : false);
-  const contrastPref = $derived(picUrl ? (app.config?.visuals.contrast || "auto") : "light");
+  const staticInk = $derived(effPicUrl ? effectivePicLin > 0.22 : false);
+  const contrastPref = $derived(effPicUrl ? (app.config?.visuals.contrast || "auto") : "light");
   $effect(() => { setContrastMode(contrastPref); });
 
   $effect(() => {
@@ -161,7 +176,20 @@
   void THEMES;
 </script>
 
-{#if picUrl}
+{#if customStyle}
+  <div class="bg solid" style:background={baseCss}></div>
+  <div
+    class="bg pic"
+    class:has-blur={customBlur > 0}
+    style:background-image={customStyle.image}
+    style:background-size={customStyle.size}
+    style:background-repeat={customStyle.repeat}
+    style:background-position={customStyle.position}
+    style:--bg-blur="{customBlurPx}px"
+    style:--bg-scale={customBlurScale}
+  ></div>
+  <div class="bg pic-dim" style:opacity={customDim}></div>
+{:else if picUrl}
   <div class="bg solid" style:background={baseCss}></div>
   {#if picIsVideo}
     <video

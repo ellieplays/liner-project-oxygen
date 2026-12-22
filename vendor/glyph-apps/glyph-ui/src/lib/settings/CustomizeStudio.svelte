@@ -13,7 +13,7 @@
   import { css, themeColors } from "../theme";
   import { safeSkinCss } from "../skin";
   import {
-    CUSTOMIZE_CSS_MAX, CUSTOMIZE_PRESETS, sanitizeCustomize,
+    CUSTOMIZE_CSS_MAX, CUSTOMIZE_PRESETS, bgBuilderStyle, cleanBgUrl, sanitizeCustomize,
     type CustomizePreset,
   } from "../customize";
   import type { GlyphCustomize } from "../api/types";
@@ -22,6 +22,15 @@
   const theme = $derived(themeColors(app.config.visuals.theme));
   const accentNow = $derived(cz.accent ?? css(theme.accent));
   const bgNow = $derived(cz.bg ?? css(theme.base));
+
+  const builderStyle = $derived(bgBuilderStyle(cz, bgNow, accentNow));
+  let urlDraft = $state(app.config.ui.customize?.bgUrl ?? "");
+  const urlInvalid = $derived(!!urlDraft.trim() && !cleanBgUrl(urlDraft));
+  function commitUrl() {
+    const clean = cleanBgUrl(urlDraft);
+    if (clean) update({ bgUrl: clean });
+    else if (!urlDraft.trim()) update({ bgUrl: "" });
+  }
 
   let cssDraft = $state(app.config.ui.customize?.css ?? "");
   let cssError = $state(false);
@@ -117,6 +126,122 @@
 </script>
 
 <div class="col">
+  <VisualCard label={t("sp.customize.bgbuilder")} info={t("sp.customize.bgbuilder.desc")}>
+    <div class="col2">
+      <div class="prevbox"
+        style:background-image={builderStyle?.image}
+        style:background-size={builderStyle?.size}
+        style:background-repeat={builderStyle?.repeat}
+        style:background-position={builderStyle?.position ?? "center"}
+        style:background-color={bgNow}>
+        <div class="prevdim" style:opacity={cz.bgDim ?? 0.35}></div>
+      </div>
+      <Rows>
+        <Row label={t("sp.customize.bgmode")}>
+          <Segmented
+            value={cz.bgMode ?? "color"}
+            options={[
+              { value: "color", label: t("sp.customize.bgmode.color") },
+              { value: "gradient", label: t("sp.customize.bgmode.gradient") },
+              { value: "image", label: t("sp.customize.bgmode.image") },
+              { value: "pattern", label: t("sp.customize.bgmode.pattern") },
+            ]}
+            onpick={(x) => update({ bgMode: x === "color" ? undefined : x })}
+          />
+        </Row>
+        {#if cz.bgMode === "gradient"}
+          <Row label={t("sp.customize.bg.from")}>
+            <div class="bar">
+              <label class="swpick" use:tip={t("sp.customize.bg.from")}>
+                <span class="ring" style:background={cz.bgFrom ?? accentNow}></span>
+                <input type="color" aria-label={t("sp.customize.bg.from")} value={cz.bgFrom ?? accentNow}
+                  oninput={(e) => update({ bgFrom: e.currentTarget.value })} />
+              </label>
+              <span class="mono val wide">{cz.bgFrom ?? t("sp.customize.use_theme")}</span>
+            </div>
+          </Row>
+          <Row label={t("sp.customize.bg.to")}>
+            <div class="bar">
+              <label class="swpick" use:tip={t("sp.customize.bg.to")}>
+                <span class="ring" style:background={cz.bgTo ?? bgNow}></span>
+                <input type="color" aria-label={t("sp.customize.bg.to")} value={cz.bgTo ?? bgNow}
+                  oninput={(e) => update({ bgTo: e.currentTarget.value })} />
+              </label>
+              <span class="mono val wide">{cz.bgTo ?? t("sp.customize.use_theme")}</span>
+            </div>
+          </Row>
+          <Row label={t("sp.customize.bg.angle")}>
+            <div class="bar">
+              <ThinBar ariaLabel={t("sp.customize.bg.angle")} width={160} step={0.005} value={(cz.bgAngle ?? 135) / 360} onpick={(f) => update({ bgAngle: f * 360 })} />
+              <span class="mono val">{Math.round(cz.bgAngle ?? 135)}°</span>
+            </div>
+          </Row>
+        {:else if cz.bgMode === "image"}
+          <Row label={t("sp.customize.bg.url")} info={urlInvalid ? t("sp.customize.bg.url_invalid") : undefined}>
+            <input class="urlbox" type="text" spellcheck="false" placeholder={t("sp.customize.bg.url_ph")}
+              aria-label={t("sp.customize.bg.url")} aria-invalid={urlInvalid}
+              bind:value={urlDraft} oninput={commitUrl} />
+          </Row>
+          <Row label={t("sp.customize.bg.fit")}>
+            <Segmented
+              value={cz.bgFit ?? "cover"}
+              options={[
+                { value: "cover", label: t("sp.customize.bg.fit.cover") },
+                { value: "contain", label: t("sp.customize.bg.fit.contain") },
+                { value: "tile", label: t("sp.customize.bg.fit.tile") },
+              ]}
+              onpick={(x) => update({ bgFit: x })}
+            />
+          </Row>
+        {:else if cz.bgMode === "pattern"}
+          <Row label={t("sp.customize.bg.pattern")}>
+            <Segmented
+              value={cz.bgPattern ?? "dots"}
+              options={[
+                { value: "dots", label: t("sp.customize.bg.pattern.dots") },
+                { value: "grid", label: t("sp.customize.bg.pattern.grid") },
+                { value: "lines", label: t("sp.customize.bg.pattern.lines") },
+                { value: "checker", label: t("sp.customize.bg.pattern.checker") },
+              ]}
+              onpick={(x) => update({ bgPattern: x })}
+            />
+          </Row>
+          <Row label={t("sp.customize.bg.pattern_color")}>
+            <div class="bar">
+              <label class="swpick" use:tip={t("sp.customize.bg.pattern_color")}>
+                <span class="ring" style:background={cz.bgPatternColor ?? accentNow}></span>
+                <input type="color" aria-label={t("sp.customize.bg.pattern_color")} value={cz.bgPatternColor ?? accentNow}
+                  oninput={(e) => update({ bgPatternColor: e.currentTarget.value })} />
+              </label>
+              <span class="mono val wide">{cz.bgPatternColor ?? t("sp.customize.use_theme")}</span>
+              {#if cz.bgPatternColor}<button class="mini" onclick={() => update({ bgPatternColor: "" })}>{t("sp.customize.use_theme")}</button>{/if}
+            </div>
+          </Row>
+          <Row label={t("sp.customize.bg.pattern_scale")}>
+            <div class="bar">
+              <ThinBar ariaLabel={t("sp.customize.bg.pattern_scale")} width={160} step={0.01} value={f01(cz.bgPatternScale ?? 28, 12, 96)} onpick={(f) => update({ bgPatternScale: 12 + f * 84 })} />
+              <span class="mono val">{Math.round(cz.bgPatternScale ?? 28)}px</span>
+            </div>
+          </Row>
+        {/if}
+        {#if cz.bgMode}
+          <Row label={t("bg.dim")}>
+            <div class="bar">
+              <ThinBar ariaLabel={t("bg.dim")} width={160} step={0.01} value={(cz.bgDim ?? 0.35) / 0.9} onpick={(f) => update({ bgDim: f * 0.9 })} />
+              <span class="mono val">{Math.round((cz.bgDim ?? 0.35) * 100)}%</span>
+            </div>
+          </Row>
+          <Row label={t("bg.blur")}>
+            <div class="bar">
+              <ThinBar ariaLabel={t("bg.blur")} width={160} step={0.01} value={cz.bgBlur ?? 0.4} onpick={(f) => update({ bgBlur: f })} />
+              <span class="mono val">{Math.round((cz.bgBlur ?? 0.4) * 100)}%</span>
+            </div>
+          </Row>
+        {/if}
+      </Rows>
+    </div>
+  </VisualCard>
+
   <VisualCard label={t("sp.customize.presets")} info={t("sp.customize.presets.desc")}>
     <div class="presets">
       {#each CUSTOMIZE_PRESETS as p (p.id)}
@@ -300,6 +425,11 @@
   .swpick .ring { position: absolute; inset: 0; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .18); }
   .swpick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; padding: 0; border: 0; }
 
+  .prevbox { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .1); }
+  .prevdim { position: absolute; inset: 0; background: #000; pointer-events: none; }
+  .urlbox { width: 220px; max-width: 100%; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); border-radius: 9px; padding: 7px 10px; font-size: calc(12.5px * var(--k)); color: var(--text); user-select: text; }
+  .urlbox:focus { border-color: rgba(var(--accent-rgb), .6); }
+  .urlbox[aria-invalid="true"] { border-color: var(--danger); }
   .mini { padding: 5px 10px; border-radius: 8px; background: rgba(255, 255, 255, .07); font-size: calc(12px * var(--k)); color: rgba(255, 255, 255, .85); transition: background-color .15s ease-out; }
   .mini:hover { background: rgba(255, 255, 255, .13); }
 

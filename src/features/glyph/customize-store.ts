@@ -26,6 +26,13 @@ const CORNER_PARTS = [
   "player",
 ] as const;
 
+function cleanBgUrl(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const s = value.trim();
+  if (!s || s.length > 262144 || /["<>\s\\]/.test(s)) return undefined;
+  return /^https?:\/\//i.test(s) || /^data:image\//i.test(s) ? s : undefined;
+}
+
 function numInRange(
   out: GlyphCustomizeState,
   key: string,
@@ -82,6 +89,36 @@ export function sanitizeGlyphCustomize(value: unknown): GlyphCustomizeState {
   if (typeof c.preset === "string" && c.preset && c.preset.length <= 40) {
     out.preset = c.preset;
   }
+  if (c.bgMode === "gradient" || c.bgMode === "image" || c.bgMode === "pattern") {
+    out.bgMode = c.bgMode;
+  }
+  const bgFrom = normalizeHexColor(c.bgFrom);
+  if (bgFrom) out.bgFrom = bgFrom;
+  const bgTo = normalizeHexColor(c.bgTo);
+  if (bgTo) out.bgTo = bgTo;
+  if (typeof c.bgAngle === "number" && Number.isFinite(c.bgAngle)) {
+    out.bgAngle = Math.round(clampNumber(c.bgAngle, 0, 360, 135));
+  }
+  const bgUrl = cleanBgUrl(c.bgUrl);
+  if (bgUrl) out.bgUrl = bgUrl;
+  if (c.bgFit === "cover" || c.bgFit === "contain" || c.bgFit === "tile") {
+    out.bgFit = c.bgFit;
+  }
+  if (
+    c.bgPattern === "dots" ||
+    c.bgPattern === "grid" ||
+    c.bgPattern === "lines" ||
+    c.bgPattern === "checker"
+  ) {
+    out.bgPattern = c.bgPattern;
+  }
+  const bgPatternColor = normalizeHexColor(c.bgPatternColor);
+  if (bgPatternColor) out.bgPatternColor = bgPatternColor;
+  if (typeof c.bgPatternScale === "number" && Number.isFinite(c.bgPatternScale)) {
+    out.bgPatternScale = Math.round(clampNumber(c.bgPatternScale, 12, 96, 28));
+  }
+  numInRange(out, "bgDim", c.bgDim, 0, 0.9);
+  numInRange(out, "bgBlur", c.bgBlur, 0, 1);
   return out;
 }
 

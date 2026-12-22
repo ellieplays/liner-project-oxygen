@@ -53,6 +53,42 @@ describe("sanitizeGlyphCustomize", () => {
     expect(out).toEqual({});
   });
 
+  it("keeps background builder values and drops bad picture addresses", () => {
+    const out = sanitizeGlyphCustomize({
+      bgMode: "gradient",
+      bgFrom: "#FF0000",
+      bgTo: "#0000FF",
+      bgAngle: 400,
+      bgUrl: "https://example.com/wallpaper.jpg",
+      bgFit: "tile",
+      bgPattern: "dots",
+      bgPatternColor: "not-a-colour",
+      bgPatternScale: 500,
+      bgDim: 2,
+      bgBlur: -1,
+    });
+    expect(out.bgMode).toBe("gradient");
+    expect(out.bgFrom).toBe("#ff0000");
+    expect(out.bgTo).toBe("#0000ff");
+    expect(out.bgAngle).toBe(360);
+    expect(out.bgUrl).toBe("https://example.com/wallpaper.jpg");
+    expect(out.bgFit).toBe("tile");
+    expect(out.bgPattern).toBe("dots");
+    expect(out.bgPatternColor).toBeUndefined();
+    expect(out.bgPatternScale).toBe(96);
+    expect(out.bgDim).toBe(0.9);
+    expect(out.bgBlur).toBe(0);
+
+    const bad = sanitizeGlyphCustomize({
+      bgMode: "image",
+      bgUrl: 'https://example.com/a"b.jpg',
+      bgFit: "huge",
+    });
+    expect(bad.bgMode).toBe("image");
+    expect(bad.bgUrl).toBeUndefined();
+    expect(bad.bgFit).toBeUndefined();
+  });
+
   it("strips imports and closing style tags from own CSS", () => {
     const out = sanitizeGlyphCustomize({
       css: '@import url("https://example.com/x.css");\n.a{color:red}</style>',
